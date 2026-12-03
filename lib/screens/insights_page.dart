@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -12,10 +11,7 @@ import '../widgets/video_background.dart';
 class InsightsPage extends StatelessWidget {
   final List<Todo> todos;
 
-  const InsightsPage({
-    super.key,
-    required this.todos,
-  });
+  const InsightsPage({super.key, required this.todos});
 
   int completedOn(DateTime date) {
     return todos.where((todo) {
@@ -68,14 +64,18 @@ class InsightsPage extends StatelessWidget {
   int get completedToday => completedOn(DateTime.now());
 
   int get totalTrackedSeconds {
-    return todos.fold<int>(
-      0,
-      (total, todo) => total + todo.elapsedWorkSeconds,
-    );
+    return todos.fold<int>(0, (total, todo) => total + todo.elapsedWorkSeconds);
   }
 
   int get streak {
     var date = DateTime.now();
+    date = DateTime(date.year, date.month, date.day);
+
+    // If nothing has been completed today, check yesterday.
+    if (completedOn(date) == 0) {
+      date = date.subtract(const Duration(days: 1));
+    }
+
     var count = 0;
 
     while (completedOn(date) > 0) {
@@ -175,10 +175,7 @@ class InsightsPage extends StatelessWidget {
         appBar: AppBar(
           title: const Text(
             'Insights',
-            style: TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.bold,
-            ),
+            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
           ),
           backgroundColor: Colors.transparent,
           surfaceTintColor: Colors.transparent,
@@ -195,23 +192,11 @@ class InsightsPage extends StatelessWidget {
             ),
             slivers: [
               SliverPadding(
-                padding: EdgeInsets.fromLTRB(
-                  padding,
-                  10,
-                  padding,
-                  0,
-                ),
-                sliver: SliverToBoxAdapter(
-                  child: _achievementCard(),
-                ),
+                padding: EdgeInsets.fromLTRB(padding, 10, padding, 0),
+                sliver: SliverToBoxAdapter(child: _achievementCard()),
               ),
               SliverPadding(
-                padding: EdgeInsets.fromLTRB(
-                  padding,
-                  gap,
-                  padding,
-                  0,
-                ),
+                padding: EdgeInsets.fromLTRB(padding, gap, padding, 0),
                 sliver: SliverToBoxAdapter(
                   child: DailyNotificationSettingsCard(
                     summaryBody:
@@ -221,64 +206,32 @@ class InsightsPage extends StatelessWidget {
                   ),
                 ),
               ),
-              SliverToBoxAdapter(
-                child: SizedBox(height: gap),
-              ),
+              SliverToBoxAdapter(child: SizedBox(height: gap)),
               SliverPadding(
-                padding: EdgeInsets.fromLTRB(
-                  padding,
-                  0,
-                  padding,
-                  0,
-                ),
+                padding: EdgeInsets.fromLTRB(padding, 0, padding, 0),
                 sliver: SliverGrid(
                   delegate: SliverChildListDelegate([
-                    statCard(
-                      'Completed',
-                      '$completed',
-                      Icons.check_circle,
-                    ),
-                    statCard(
-                      'Pending',
-                      '$pending',
-                      Icons.pending,
-                    ),
-                    statCard(
-                      'Overdue',
-                      '$overdue',
-                      Icons.warning,
-                    ),
-                    statCard(
-                      'Due Today',
-                      '$today',
-                      Icons.today,
-                    ),
+                    statCard('Completed', '$completed', Icons.check_circle),
+                    statCard('Pending', '$pending', Icons.pending),
+                    statCard('Overdue', '$overdue', Icons.warning),
+                    statCard('Due Today', '$today', Icons.today),
                     statCard(
                       'Streak',
                       '$streak days',
                       Icons.local_fire_department,
                     ),
                   ]),
-                  gridDelegate:
-                      SliverGridDelegateWithFixedCrossAxisCount(
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: statCount,
                     crossAxisSpacing: gap,
                     mainAxisSpacing: gap,
-                    childAspectRatio:
-                        width < 500 ? 1.25 : 1.55,
+                    childAspectRatio: width < 500 ? 1.25 : 1.55,
                   ),
                 ),
               ),
-              SliverToBoxAdapter(
-                child: SizedBox(height: gap),
-              ),
+              SliverToBoxAdapter(child: SizedBox(height: gap)),
               SliverPadding(
-                padding: EdgeInsets.fromLTRB(
-                  padding,
-                  0,
-                  padding,
-                  30,
-                ),
+                padding: EdgeInsets.fromLTRB(padding, 0, padding, 30),
                 sliver: SliverGrid(
                   delegate: SliverChildListDelegate([
                     _progressCard(width),
@@ -286,15 +239,11 @@ class InsightsPage extends StatelessWidget {
                     _categoryCard(width),
                     _weeklyCard(width),
                   ]),
-                  gridDelegate:
-                      SliverGridDelegateWithFixedCrossAxisCount(
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: detailCount,
                     crossAxisSpacing: gap,
                     mainAxisSpacing: gap,
-                    childAspectRatio: detailRatio(
-                      width,
-                      detailCount,
-                    ),
+                    childAspectRatio: detailRatio(width, detailCount),
                   ),
                 ),
               ),
@@ -311,18 +260,12 @@ class InsightsPage extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [
-            Color(0xFFE9E4FF),
-            Color(0xFFDDF2FF),
-            Color(0xFFFFE5F0),
-          ],
+          colors: [Color(0xFFE9E4FF), Color(0xFFDDF2FF), Color(0xFFFFE5F0)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.8),
-        ),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.8)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.06),
@@ -364,10 +307,7 @@ class InsightsPage extends StatelessWidget {
                     SizedBox(height: 3),
                     Text(
                       'Small steps create big progress',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Color(0xFF655E80),
-                      ),
+                      style: TextStyle(fontSize: 12, color: Color(0xFF655E80)),
                     ),
                   ],
                 ),
@@ -445,10 +385,7 @@ class InsightsPage extends StatelessWidget {
   }) {
     return Container(
       constraints: const BoxConstraints(minHeight: 88),
-      padding: const EdgeInsets.symmetric(
-        horizontal: 8,
-        vertical: 12,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.72),
         borderRadius: BorderRadius.circular(14),
@@ -456,11 +393,7 @@ class InsightsPage extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
-            icon,
-            size: 20,
-            color: const Color(0xFF7255C7),
-          ),
+          Icon(icon, size: 20, color: const Color(0xFF7255C7)),
           const SizedBox(height: 7),
           Text(
             value,
@@ -479,10 +412,7 @@ class InsightsPage extends StatelessWidget {
             textAlign: TextAlign.center,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 10,
-              color: Color(0xFF655E80),
-            ),
+            style: const TextStyle(fontSize: 10, color: Color(0xFF655E80)),
           ),
         ],
       ),
@@ -495,18 +425,12 @@ class InsightsPage extends StatelessWidget {
         children: [
           const Text(
             'Progress',
-            style: TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.bold,
-            ),
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 8),
           Expanded(
             child: CustomPaint(
-              painter: PiePainter(
-                completed.toDouble(),
-                pending.toDouble(),
-              ),
+              painter: PiePainter(completed.toDouble(), pending.toDouble()),
               child: Center(
                 child: Text(
                   todos.isEmpty
@@ -531,24 +455,15 @@ class InsightsPage extends StatelessWidget {
         children: [
           const Text(
             'Priority',
-            style: TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.bold,
-            ),
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 8),
           ...Priority.values.map((priority) {
             return Padding(
-              padding: const EdgeInsets.symmetric(
-                vertical: 3,
-              ),
+              padding: const EdgeInsets.symmetric(vertical: 3),
               child: Row(
                 children: [
-                  Icon(
-                    Icons.circle,
-                    size: 8,
-                    color: priorityColor(priority),
-                  ),
+                  Icon(Icons.circle, size: 8, color: priorityColor(priority)),
                   const SizedBox(width: 7),
                   Expanded(
                     child: Text(
@@ -559,9 +474,7 @@ class InsightsPage extends StatelessWidget {
                   ),
                   Text(
                     '${priorityCount(priority)}',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ],
               ),
@@ -578,17 +491,12 @@ class InsightsPage extends StatelessWidget {
         children: [
           const Text(
             'Categories',
-            style: TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.bold,
-            ),
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 8),
           ...Category.values.map((category) {
             return Padding(
-              padding: const EdgeInsets.symmetric(
-                vertical: 2,
-              ),
+              padding: const EdgeInsets.symmetric(vertical: 2),
               child: Row(
                 children: [
                   const Icon(
@@ -606,9 +514,7 @@ class InsightsPage extends StatelessWidget {
                   ),
                   Text(
                     '${categoryCount(category)}',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ],
               ),
@@ -619,23 +525,48 @@ class InsightsPage extends StatelessWidget {
     );
   }
 
+  Map<DateTime, int> get weeklyCompletionCounts {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+
+    final counts = <DateTime, int>{};
+
+    for (var i = 6; i >= 0; i--) {
+      final date = today.subtract(Duration(days: i));
+      counts[date] = 0;
+    }
+
+    for (final todo in todos) {
+      if (!todo.done || todo.actualCompletionDate == null) {
+        continue;
+      }
+
+      final completedDate = todo.actualCompletionDate!;
+      final date = DateTime(
+        completedDate.year,
+        completedDate.month,
+        completedDate.day,
+      );
+
+      if (counts.containsKey(date)) {
+        counts[date] = counts[date]! + 1;
+      }
+    }
+
+    return counts;
+  }
+
   Widget _weeklyCard(double width) {
     final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
 
+    final counts = weeklyCompletionCounts;
     final values = List.generate(7, (index) {
-      final date = DateTime(
-        now.year,
-        now.month,
-        now.day,
-      ).subtract(Duration(days: 6 - index));
-
-      return completedOn(date);
+      final date = today.subtract(Duration(days: 6 - index));
+      return counts[date] ?? 0;
     });
 
-    final max = values.fold<int>(
-      1,
-      (a, b) => a > b ? a : b,
-    );
+    final max = values.fold<int>(1, (a, b) => a > b ? a : b);
 
     return _whiteCard(
       child: Column(
@@ -643,10 +574,7 @@ class InsightsPage extends StatelessWidget {
           const Text(
             'Weekly Productivity',
             textAlign: TextAlign.center,
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: 17,
-            ),
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17),
           ),
           const SizedBox(height: 8),
           Expanded(
@@ -655,25 +583,17 @@ class InsightsPage extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: List.generate(7, (index) {
                 final value = values[index];
+
                 final barHeight = 70.0 * value / max;
 
-                final date = DateTime(
-                  now.year,
-                  now.month,
-                  now.day,
-                ).subtract(Duration(days: 6 - index));
+                final date = today.subtract(Duration(days: 6 - index));
 
                 return Flexible(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.end,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(
-                        '$value',
-                        style: const TextStyle(
-                          fontSize: 10,
-                        ),
-                      ),
+                      Text('$value', style: const TextStyle(fontSize: 10)),
                       const SizedBox(height: 3),
                       Container(
                         width: width < 500 ? 9 : 12,
@@ -693,9 +613,7 @@ class InsightsPage extends StatelessWidget {
                       const SizedBox(height: 3),
                       Text(
                         _dayName(date),
-                        style: const TextStyle(
-                          fontSize: 10,
-                        ),
+                        style: const TextStyle(fontSize: 10),
                       ),
                     ],
                   ),
@@ -717,12 +635,10 @@ class InsightsPage extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color.fromARGB(1, 255, 255, 255)
-            .withValues(alpha: 0.78),
+        color: const Color.fromARGB(1, 255, 255, 255).withValues(alpha: 0.78),
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: const Color.fromARGB(3, 255, 255, 255)
-              .withValues(alpha: 0.7),
+          color: const Color.fromARGB(3, 255, 255, 255).withValues(alpha: 0.7),
         ),
       ),
       child: child,
@@ -730,14 +646,10 @@ class InsightsPage extends StatelessWidget {
   }
 }
 
-
 class DailyNotificationSettingsCard extends StatefulWidget {
   final String summaryBody;
 
-  const DailyNotificationSettingsCard({
-    super.key,
-    required this.summaryBody,
-  });
+  const DailyNotificationSettingsCard({super.key, required this.summaryBody});
 
   @override
   State<DailyNotificationSettingsCard> createState() =>
@@ -802,8 +714,7 @@ class _DailyNotificationSettingsCardState
   }
 
   String _formatTime(BuildContext context) {
-    return TimeOfDay(hour: _hour, minute: _minute)
-        .format(context);
+    return TimeOfDay(hour: _hour, minute: _minute).format(context);
   }
 
   Future<void> _chooseTime() async {
@@ -814,6 +725,9 @@ class _DailyNotificationSettingsCardState
     );
 
     if (selectedTime == null || !mounted) return;
+
+    final previousHour = _hour;
+    final previousMinute = _minute;
 
     setState(() {
       _hour = selectedTime.hour;
@@ -841,6 +755,24 @@ class _DailyNotificationSettingsCardState
       );
     } catch (error) {
       if (!mounted) return;
+
+      setState(() {
+        _hour = previousHour;
+        _minute = previousMinute;
+      });
+
+      try {
+        await _saveSettings();
+
+        if (_enabled) {
+          await _scheduleNotification();
+        }
+      } catch (rollbackError) {
+        debugPrint('Could not restore notification time: $rollbackError');
+      }
+
+      if (!mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
@@ -848,13 +780,18 @@ class _DailyNotificationSettingsCardState
           ),
         ),
       );
+
       debugPrint('Could not schedule daily summary: $error');
     } finally {
-      if (mounted) setState(() => _isSaving = false);
+      if (mounted) {
+        setState(() => _isSaving = false);
+      }
     }
   }
 
   Future<void> _toggleNotifications(bool value) async {
+    final previousValue = _enabled;
+
     setState(() {
       _enabled = value;
       _isSaving = true;
@@ -863,7 +800,7 @@ class _DailyNotificationSettingsCardState
     try {
       await _saveSettings();
 
-      if (_enabled) {
+      if (value) {
         await _scheduleNotification();
       } else {
         await NotificationService.instance.cancelDailySummary();
@@ -874,7 +811,7 @@ class _DailyNotificationSettingsCardState
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            _enabled
+            value
                 ? 'Daily achievement notifications enabled.'
                 : 'Daily achievement notifications disabled.',
           ),
@@ -882,6 +819,25 @@ class _DailyNotificationSettingsCardState
       );
     } catch (error) {
       if (!mounted) return;
+
+      setState(() {
+        _enabled = previousValue;
+      });
+
+      try {
+        await _saveSettings();
+
+        if (previousValue) {
+          await _scheduleNotification();
+        } else {
+          await NotificationService.instance.cancelDailySummary();
+        }
+      } catch (rollbackError) {
+        debugPrint('Could not restore notification settings: $rollbackError');
+      }
+
+      if (!mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
@@ -889,9 +845,12 @@ class _DailyNotificationSettingsCardState
           ),
         ),
       );
+
       debugPrint('Could not update notification setting: $error');
     } finally {
-      if (mounted) setState(() => _isSaving = false);
+      if (mounted) {
+        setState(() => _isSaving = false);
+      }
     }
   }
 
@@ -905,9 +864,7 @@ class _DailyNotificationSettingsCardState
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.92),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: const Color(0xFFDCD5F5),
-        ),
+        border: Border.all(color: const Color(0xFFDCD5F5)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.04),
@@ -965,9 +922,7 @@ class _DailyNotificationSettingsCardState
                     ),
                     Switch.adaptive(
                       value: _enabled,
-                      onChanged: _isSaving
-                          ? null
-                          : _toggleNotifications,
+                      onChanged: _isSaving ? null : _toggleNotifications,
                     ),
                   ],
                 ),

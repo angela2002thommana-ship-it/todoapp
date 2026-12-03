@@ -378,13 +378,12 @@ class _ApiTasksScreenState extends State<ApiTasksScreen> {
       updatedCompletionDate = null;
     }
 
-    final updatedTodo = Todo.fromJson({
-      ...todo.toJson(),
-      'done': newValue,
-      'actualCompletionDate': updatedCompletionDate?.toIso8601String(),
-      'trackedSeconds': updatedTrackedSeconds,
-      'timerStartedAt': updatedTimerStartedAt?.toIso8601String(),
-    });
+    final updatedTodo = todo.copyWith(
+      done: newValue,
+      actualCompletionDate: updatedCompletionDate,
+      trackedSeconds: updatedTrackedSeconds,
+      timerStartedAt: updatedTimerStartedAt,
+    );
 
     setState(() {
       isUpdating = true;
@@ -444,12 +443,9 @@ class _ApiTasksScreenState extends State<ApiTasksScreen> {
 
     final newValue = isImportant ? !todo.important : !todo.pinned;
 
-    final updatedTodo = Todo.fromJson({
-      ...todo.toJson(),
-      if (isImportant) 'important': newValue,
-      if (!isImportant) 'pinned': newValue,
-    });
-
+    final updatedTodo = isImportant
+        ? todo.copyWith(important: newValue)
+        : todo.copyWith(pinned: newValue);
     setState(() {
       isUpdating = true;
     });
@@ -1435,16 +1431,14 @@ class _TodoEditorDialogState extends State<_TodoEditorDialog> {
             important: isImportant,
             pinned: isPinned,
           )
-        : Todo.fromJson({
-            ...widget.todo!.toJson(),
-            'title': title,
-            'description': description,
-            'priority': selectedPriority.name,
-            'category': selectedCategory.name,
-            'important': isImportant,
-            'pinned': isPinned,
-          });
-
+        : widget.todo!.copyWith(
+            title: title,
+            description: description,
+            priority: selectedPriority,
+            category: selectedCategory,
+            important: isImportant,
+            pinned: isPinned,
+          );
     Navigator.pop(context, result);
   }
 
@@ -1484,7 +1478,7 @@ class _TodoEditorDialogState extends State<_TodoEditorDialog> {
               ),
               const SizedBox(height: 16),
               DropdownButtonFormField<Priority>(
-                value: selectedPriority,
+                initialValue: selectedPriority,
                 decoration: const InputDecoration(
                   labelText: 'Priority',
                   border: OutlineInputBorder(),
@@ -1503,9 +1497,29 @@ class _TodoEditorDialogState extends State<_TodoEditorDialog> {
                   }
                 },
               ),
-              const SizedBox(height: 16),
               DropdownButtonFormField<Category>(
                 value: selectedCategory,
+                decoration: const InputDecoration(
+                  labelText: 'Category',
+                  border: OutlineInputBorder(),
+                ),
+                items: Category.values.map((category) {
+                  return DropdownMenuItem<Category>(
+                    value: category,
+                    child: Text(enumLabel(category.name)),
+                  );
+                }).toList(),
+                onChanged: (value) {
+                  if (value != null) {
+                    setState(() {
+                      selectedCategory = value;
+                    });
+                  }
+                },
+              ),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<Category>(
+                initialValue: selectedCategory,
                 decoration: const InputDecoration(
                   labelText: 'Category',
                   border: OutlineInputBorder(),

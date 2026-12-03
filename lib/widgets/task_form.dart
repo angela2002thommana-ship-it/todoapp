@@ -9,6 +9,7 @@ import 'video_background.dart';
 class TaskForm extends StatefulWidget {
   final Todo? todo;
   final List<Color> taskColors;
+  final bool enableVideo;
   final Future<DateTime?> Function(DateTime?) pickDate;
   final String Function(DateTime) dateText;
   final int Function(DateTime) daysLeft;
@@ -22,6 +23,7 @@ class TaskForm extends StatefulWidget {
     required this.dateText,
     required this.daysLeft,
     required this.onSave,
+    this.enableVideo = true,
   });
 
   @override
@@ -101,6 +103,8 @@ class _TaskFormState extends State<TaskForm> {
           ? old?.actualCompletionDate ?? DateTime.now()
           : null,
       createdAt: old?.createdAt,
+      trackedSeconds: old?.trackedSeconds ?? 0,
+      timerStartedAt: old?.timerStartedAt,
     );
 
     widget.onSave(data, editing);
@@ -115,6 +119,8 @@ class _TaskFormState extends State<TaskForm> {
         height: MediaQuery.of(context).size.height * .93,
         child: VideoBackground(
           overlayColor: Colors.transparent,
+          enableVideo: widget.enableVideo,
+
           child: SingleChildScrollView(
             padding: EdgeInsets.fromLTRB(
               18,
@@ -408,7 +414,11 @@ class _TaskFormState extends State<TaskForm> {
                           Checkbox(
                             value: s.done,
                             onChanged: (v) {
-                              setState(() => s.done = v ?? false);
+                              setState(() {
+                                subtasks[i] = subtasks[i].copyWith(
+                                  done: v ?? false,
+                                );
+                              });
                             },
                           ),
                           Expanded(

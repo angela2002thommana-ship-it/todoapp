@@ -253,6 +253,7 @@ class _TodoScreenState extends State<TodoScreen> {
           pickDate: pickDate,
           dateText: dateText,
           daysLeft: daysLeft,
+          enableVideo: widget.enableVideo,
           onSave: (data, editing) {
             final provider = context.read<TodoProvider>();
 
@@ -762,6 +763,7 @@ class _TodoScreenState extends State<TodoScreen> {
             height: height * 0.85,
             child: VideoBackground(
               overlayColor: Colors.transparent,
+              enableVideo: widget.enableVideo,
               child: SafeArea(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.all(16),
@@ -883,6 +885,7 @@ class _TodoScreenState extends State<TodoScreen> {
         return TaskDetailsSheet(
           todo: todo,
           columns: columns,
+          enableVideo: widget.enableVideo,
           status: todo.done ? 'Completed' : 'Pending',
           priority: priorityName(todo.priority),
           category: categoryName(todo.category),
@@ -910,6 +913,7 @@ class _TodoScreenState extends State<TodoScreen> {
 class TaskDetailsSheet extends StatelessWidget {
   final Todo todo;
   final int columns;
+  final bool enableVideo;
   final String status;
   final String priority;
   final String category;
@@ -929,6 +933,7 @@ class TaskDetailsSheet extends StatelessWidget {
     required this.priority,
     required this.category,
     required this.repeat,
+    this.enableVideo = true,
     required this.important,
     required this.pinned,
     required this.description,
@@ -1033,6 +1038,7 @@ class TaskDetailsSheet extends StatelessWidget {
         height: height * 0.85,
         child: VideoBackground(
           overlayColor: Colors.transparent,
+          enableVideo: enableVideo,
           child: SafeArea(
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(16),

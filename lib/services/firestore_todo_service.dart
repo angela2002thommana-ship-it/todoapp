@@ -15,7 +15,18 @@ class FirestoreTodoService {
     return _firestore.collection('users').doc(uid).collection('todos');
   }
 
+  // New document ID: based only on the task's unique ID.
+  // Changing the title will not change this document ID.
   String _documentIdFor(Todo todo) {
+    final encodedId = base64Url
+        .encode(utf8.encode(todo.id))
+        .replaceAll('=', '');
+
+    return 'todo_$encodedId';
+  }
+
+  // Previous document ID format, retained for migration.
+  String _legacyDocumentIdFor(Todo todo) {
     var titleSlug = todo.title
         .trim()
         .toLowerCase()
@@ -48,26 +59,71 @@ class FirestoreTodoService {
     }).toList();
   }
 
+  // Real-time task updates.
+  Stream<List<Todo>> watchTodos(String uid) {
+    return _todosCollection(uid).snapshots().map((snapshot) {
+      return snapshot.docs.map((document) {
+        final data = document.data();
+
+        return Todo.fromJson({...data, 'id': data['id'] ?? document.id});
+      }).toList();
+    });
+  }
+
+  // Finds documents using the stored task ID.
+  // Also checks the old document path for legacy records.
+  Future<List<DocumentSnapshot<Map<String, dynamic>>>> _findTodoDocuments(
+    CollectionReference<Map<String, dynamic>> collection,
+    Todo todo,
+  ) async {
+    final matchingDocuments = await collection
+        .where('id', isEqualTo: todo.id)
+        .get();
+
+    final documents = <DocumentSnapshot<Map<String, dynamic>>>[
+      ...matchingDocuments.docs,
+    ];
+
+    final legacyReference = collection.doc(_legacyDocumentIdFor(todo));
+
+    final legacyDocument = await legacyReference.get();
+
+    if (legacyDocument.exists &&
+        !documents.any((document) => document.id == legacyDocument.id)) {
+      final legacyData = legacyDocument.data();
+
+      final storedId = legacyData?['id'] ?? legacyDocument.id;
+
+      if (storedId == todo.id) {
+        documents.add(legacyDocument);
+      }
+    }
+
+    return documents;
+  }
+
   Future<void> saveTodo(String uid, Todo todo) async {
     final collection = _todosCollection(uid);
-    final snapshot = await collection.get();
+
+    final existingDocuments = await _findTodoDocuments(collection, todo);
+
     final newDocumentId = _documentIdFor(todo);
+
     final batch = _firestore.batch();
 
     var operationCount = 1;
 
-    for (final document in snapshot.docs) {
-      final data = document.data();
-      final storedTodoId = data['id'] ?? document.id;
-
-      if (storedTodoId == todo.id && document.id != newDocumentId) {
+    // Remove old documents for this task.
+    // The stable document is kept and updated.
+    for (final document in existingDocuments) {
+      if (document.id != newDocumentId) {
         batch.delete(document.reference);
         operationCount++;
       }
     }
 
     if (operationCount > 500) {
-      throw StateError('Too many operations to synchronize in one batch.');
+      throw StateError('Too many documents to migrate in one batch.');
     }
 
     batch.set(collection.doc(newDocumentId), todo.toJson());
@@ -75,64 +131,53 @@ class FirestoreTodoService {
     await batch.commit();
   }
 
+  // Safe upsert: saves the supplied tasks without deleting
+  // other tasks that might not be present in this list.
   Future<void> saveTodos(String uid, List<Todo> todos) async {
-    final collection = _todosCollection(uid);
-    final existing = await collection.get();
-    final batch = _firestore.batch();
-
-    final documentIds = <String, Todo>{};
-
     for (final todo in todos) {
-      documentIds[_documentIdFor(todo)] = todo;
+      await saveTodo(uid, todo);
     }
-
-    var operationCount = 0;
-
-    for (final document in existing.docs) {
-      if (!documentIds.containsKey(document.id)) {
-        batch.delete(document.reference);
-        operationCount++;
-      }
-    }
-
-    for (final entry in documentIds.entries) {
-      batch.set(collection.doc(entry.key), entry.value.toJson());
-      operationCount++;
-    }
-
-    if (operationCount > 500) {
-      throw StateError(
-        'Too many operations to synchronize in one batch. '
-        'Please contact the app developer.',
-      );
-    }
-
-    await batch.commit();
   }
 
   Future<void> deleteTodo(String uid, String todoId) async {
     final collection = _todosCollection(uid);
-    final snapshot = await collection.get();
-    final batch = _firestore.batch();
 
-    var operationCount = 0;
+    final matchingDocuments = await collection
+        .where('id', isEqualTo: todoId)
+        .get();
 
-    for (final document in snapshot.docs) {
-      final data = document.data();
-      final storedTodoId = data['id'] ?? document.id;
+    final documents = <DocumentSnapshot<Map<String, dynamic>>>[
+      ...matchingDocuments.docs,
+    ];
 
-      if (storedTodoId == todoId) {
-        batch.delete(document.reference);
-        operationCount++;
+    // Compatibility with older documents.
+    // The old document ID included the title, so search is
+    // performed using the stored task ID when available.
+    if (documents.isEmpty) {
+      final snapshot = await collection.get();
+
+      for (final document in snapshot.docs) {
+        final data = document.data();
+        final storedId = data['id'] ?? document.id;
+
+        if (storedId == todoId) {
+          documents.add(document);
+        }
       }
     }
 
-    if (operationCount > 500) {
-      throw StateError('Too many operations to delete in one batch.');
+    if (documents.isEmpty) return;
+
+    if (documents.length > 500) {
+      throw StateError('Too many documents to delete in one batch.');
     }
 
-    if (operationCount > 0) {
-      await batch.commit();
+    final batch = _firestore.batch();
+
+    for (final document in documents) {
+      batch.delete(document.reference);
     }
+
+    await batch.commit();
   }
 }
