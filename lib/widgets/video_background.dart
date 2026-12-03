@@ -102,11 +102,11 @@ class _VideoBackgroundState extends State<VideoBackground> {
     final controller = _controller;
 
     if (!widget.enableVideo || _videoError) {
-      return const ColoredBox(color: Color.fromARGB(255, 144, 223, 243));
+      return const ColoredBox(color: Color.fromARGB(255, 15, 15, 15));
     }
 
     if (controller == null || !controller.value.isInitialized) {
-      return const ColoredBox(color: Color.fromARGB(255, 151, 213, 241));
+      return const ColoredBox(color: Color.fromARGB(255, 5, 5, 5));
     }
 
     return SizedBox.expand(

@@ -18,13 +18,12 @@ class NotificationService {
 
   static const AndroidNotificationDetails _androidDetails =
       AndroidNotificationDetails(
-    'daily_achievement_channel',
-    'Daily Achievements',
-    channelDescription:
-        'Daily task progress and encouraging reminders.',
-    importance: Importance.high,
-    priority: Priority.high,
-  );
+        'daily_achievement_channel',
+        'Daily Achievements',
+        channelDescription: 'Daily task progress and encouraging reminders.',
+        importance: Importance.high,
+        priority: Priority.high,
+      );
 
   Future<void> initialize() async {
     if (_initialized) return;
@@ -47,7 +46,8 @@ class NotificationService {
 
     await _notifications
         .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin>()
+          AndroidFlutterLocalNotificationsPlugin
+        >()
         ?.requestNotificationsPermission();
 
     _initialized = true;
@@ -82,9 +82,7 @@ class NotificationService {
       title: 'Your My Todo List Daily Summary',
       body: body,
       scheduledDate: scheduledDate,
-      notificationDetails: const NotificationDetails(
-        android: _androidDetails,
-      ),
+      notificationDetails: const NotificationDetails(android: _androidDetails),
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       matchDateTimeComponents: DateTimeComponents.time,
     );
@@ -97,9 +95,7 @@ class NotificationService {
       id: 1002,
       title: 'My Todo List is ready!',
       body: 'Every small step counts. Keep building your progress!',
-      notificationDetails: const NotificationDetails(
-        android: _androidDetails,
-      ),
+      notificationDetails: const NotificationDetails(android: _androidDetails),
     );
   }
 

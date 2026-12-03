@@ -5,7 +5,6 @@ import 'package:provider/provider.dart';
 
 import '../models/todo.dart';
 import '../providers/todo_provider.dart';
-import 'common_widgets.dart';
 
 class TaskCard extends StatelessWidget {
   final Todo todo;
@@ -29,97 +28,153 @@ class TaskCard extends StatelessWidget {
     required this.onToggleImportant,
   });
 
+  static const Color black = Color(0xFF080808);
+  static const Color darkBlack = Color(0xFF111111);
+  static const Color orange = Color(0xFFFF6A00);
+  static const Color brightOrange = Color(0xFFFF9A35);
+  static const Color lightOrange = Color(0xFFFFC078);
+  static const Color paleOrange = Color(0xFFFFD8A8);
+
+  static const LinearGradient orangeGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [
+      Color(0xFFFF4D00),
+      Color(0xFFFF7900),
+      Color(0xFFFFA32B),
+      Color(0xFFFFD08A),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
     final isDone = todo.done;
 
-    final borderColor = todo.pinned
-        ? const Color.fromARGB(255, 116, 48, 233)
+    final borderGradient = todo.pinned
+        ? const LinearGradient(
+            colors: [Color(0xFFFFD08A), Color(0xFFFF6A00), Color(0xFFFFB347)],
+          )
         : todo.important
-        ? const Color.fromARGB(255, 241, 227, 29)
-        : todo.done
-        ? const Color.fromARGB(255, 85, 235, 72)
-        : color.withValues(alpha: 0.8);
+        ? const LinearGradient(
+            colors: [Color(0xFFFFC078), Color(0xFFFF7900), Color(0xFFFF4D00)],
+          )
+        : isDone
+        ? const LinearGradient(
+            colors: [Color(0xFFB87333), Color(0xFFFF9A35), Color(0xFF8C430F)],
+          )
+        : orangeGradient;
 
-    final borderWidth = (todo.pinned || todo.important || todo.done)
-        ? 3.0
-        : 1.0;
-
-    return Card(
-      margin: EdgeInsets.zero,
-      elevation: 2,
-      color: color.withValues(alpha: 0.35),
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: BorderSide(color: borderColor, width: borderWidth),
-      ),
-      child: InkWell(
-        onTap: onDetails,
-        child: Container(
-          width: double.infinity,
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                color.withValues(alpha: 0.55),
-                color.withValues(alpha: 0.28),
-              ],
-            ),
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        gradient: borderGradient,
+        borderRadius: BorderRadius.circular(19),
+        boxShadow: [
+          BoxShadow(
+            color: orange.withValues(alpha: 0.16),
+            blurRadius: 12,
+            spreadRadius: 1,
           ),
-          child: Padding(
-            padding: const EdgeInsets.all(8),
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _topRow(),
-                  const SizedBox(height: 4),
-                  Text(
-                    todo.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 13,
-                      height: 1.15,
-                      fontWeight: FontWeight.bold,
-                      decoration: isDone ? TextDecoration.lineThrough : null,
-                      color: isDone
-                          ? const Color.fromARGB(255, 78, 67, 233)
-                          : const Color(0xFF3B3355),
-                    ),
-                  ),
-                  if (todo.description.isNotEmpty) ...[
-                    const SizedBox(height: 3),
-                    Text(
-                      todo.description,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 10,
-                        height: 1.2,
-                        color: Color.fromARGB(255, 60, 104, 250),
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 5),
-                  Wrap(
-                    spacing: 4,
-                    runSpacing: 3,
-                    children: [_priorityTag(), _categoryTag()],
-                  ),
-                  const SizedBox(height: 6),
-                  _dateRow(),
-                  if (!todo.done) ...[
-                    const SizedBox(height: 8),
-                    _timerControls(context),
-                  ],
+        ],
+      ),
+      padding: const EdgeInsets.all(1.5),
+      child: Material(
+        color: black,
+        borderRadius: BorderRadius.circular(18),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onDetails,
+          child: Container(
+            width: double.infinity,
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Color(0xFF111111),
+                  Color(0xFF080808),
+                  Color(0xFF15100C),
                 ],
               ),
             ),
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _topRow(),
+                    const SizedBox(height: 5),
+                    _gradientText(
+                      todo.title,
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                      maxLines: 2,
+                      lineThrough: isDone,
+                    ),
+                    if (todo.description.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        todo.description,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 10,
+                          height: 1.2,
+                          color: lightOrange,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 7),
+                    Wrap(
+                      spacing: 4,
+                      runSpacing: 4,
+                      children: [_priorityTag(), _categoryTag()],
+                    ),
+                    const SizedBox(height: 7),
+                    _dateRow(),
+                    if (!todo.done) ...[
+                      const SizedBox(height: 8),
+                      _timerControls(context),
+                    ],
+                  ],
+                ),
+              ),
+            ),
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _gradientText(
+    String text, {
+    required double fontSize,
+    FontWeight fontWeight = FontWeight.normal,
+    int maxLines = 1,
+    bool lineThrough = false,
+  }) {
+    return ShaderMask(
+      shaderCallback: (bounds) {
+        return (lineThrough
+                ? const LinearGradient(
+                    colors: [Color(0xFFB87333), Color(0xFF8C430F)],
+                  )
+                : orangeGradient)
+            .createShader(bounds);
+      },
+      blendMode: BlendMode.srcIn,
+      child: Text(
+        text,
+        maxLines: maxLines,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: fontSize,
+          height: 1.15,
+          fontWeight: fontWeight,
+          decoration: lineThrough ? TextDecoration.lineThrough : null,
+          color: Colors.white,
         ),
       ),
     );
@@ -138,12 +193,11 @@ class TaskCard extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.62),
+            color: const Color(0xFF17100B),
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: isRunning
-                  ? const Color(0xFF6B8FE8)
-                  : const Color(0x333B3355),
+              color: isRunning ? brightOrange : const Color(0xFF69330F),
+              width: 1,
             ),
           ),
           child: Column(
@@ -154,9 +208,7 @@ class TaskCard extends StatelessWidget {
                   Icon(
                     Icons.timer_outlined,
                     size: 16,
-                    color: isRunning
-                        ? const Color(0xFF426DD1)
-                        : const Color(0xFF3B3355),
+                    color: isRunning ? lightOrange : brightOrange,
                   ),
                   const SizedBox(width: 5),
                   const Expanded(
@@ -165,22 +217,18 @@ class TaskCard extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFF3B3355),
+                        color: lightOrange,
                       ),
                     ),
                   ),
-                  Text(
+                  _gradientText(
                     _formatDuration(elapsedSeconds),
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      fontFeatures: [FontFeature.tabularFigures()],
-                      color: Color(0xFF3B3355),
-                    ),
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
                   ),
                 ],
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 7),
               Row(
                 children: [
                   Expanded(
@@ -242,8 +290,8 @@ class TaskCard extends StatelessWidget {
               label: Text(label, style: const TextStyle(fontSize: 10)),
               style: FilledButton.styleFrom(
                 padding: const EdgeInsets.symmetric(horizontal: 7),
-                backgroundColor: const Color(0xFF6B8FE8),
-                foregroundColor: Colors.white,
+                backgroundColor: orange,
+                foregroundColor: black,
                 minimumSize: Size.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 shape: RoundedRectangleBorder(
@@ -257,8 +305,8 @@ class TaskCard extends StatelessWidget {
               label: Text(label, style: const TextStyle(fontSize: 10)),
               style: OutlinedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(horizontal: 7),
-                foregroundColor: const Color(0xFF3B3355),
-                side: const BorderSide(color: Color(0xFF9FAFE2)),
+                foregroundColor: lightOrange,
+                side: const BorderSide(color: brightOrange, width: 1),
                 minimumSize: Size.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 shape: RoundedRectangleBorder(
@@ -294,22 +342,20 @@ class TaskCard extends StatelessWidget {
           icon: Icon(
             todo.done ? Icons.check_circle : Icons.radio_button_unchecked,
             size: 21,
-            color: todo.done
-                ? const Color.fromARGB(255, 6, 129, 10)
-                : const Color(0xFF3B3355),
+            color: todo.done ? brightOrange : lightOrange,
           ),
           tooltip: todo.done ? 'Mark pending' : 'Mark complete',
         ),
         const Spacer(),
         if (todo.important)
           const Padding(
-            padding: EdgeInsets.only(right: 3),
-            child: Icon(Icons.star, size: 20, color: Colors.amber),
+            padding: EdgeInsets.only(right: 4),
+            child: Icon(Icons.star, size: 20, color: Color(0xFFFFC078)),
           ),
         if (todo.pinned)
           const Padding(
-            padding: EdgeInsets.only(right: 3),
-            child: Icon(Icons.push_pin, size: 15, color: Colors.deepPurple),
+            padding: EdgeInsets.only(right: 4),
+            child: Icon(Icons.push_pin, size: 15, color: brightOrange),
           ),
         SizedBox(
           width: 28,
@@ -317,11 +363,8 @@ class TaskCard extends StatelessWidget {
           child: PopupMenuButton<String>(
             padding: EdgeInsets.zero,
             tooltip: 'Task actions',
-            icon: const Icon(
-              Icons.more_vert,
-              size: 20,
-              color: Color(0xFF3B3355),
-            ),
+            color: const Color(0xFF17100B),
+            icon: const Icon(Icons.more_vert, size: 20, color: brightOrange),
             onSelected: (action) {
               switch (action) {
                 case 'details':
@@ -368,7 +411,7 @@ class TaskCard extends StatelessWidget {
                 'delete',
                 Icons.delete_outline,
                 'Delete task',
-                color: Colors.red,
+                color: const Color(0xFFFF7043),
               ),
             ],
           ),
@@ -387,36 +430,50 @@ class TaskCard extends StatelessWidget {
       value: value,
       child: Row(
         children: [
-          Icon(icon, size: 19, color: color),
+          Icon(icon, size: 19, color: color ?? brightOrange),
           const SizedBox(width: 10),
-          Flexible(child: Text(title, overflow: TextOverflow.ellipsis)),
+          Flexible(
+            child: Text(
+              title,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: paleOrange, fontSize: 13),
+            ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _priorityTag() {
-    final priorityColor = switch (todo.priority) {
-      Priority.none => Colors.grey,
-      Priority.low => const Color.fromARGB(255, 1, 121, 5),
-      Priority.medium => const Color.fromARGB(255, 124, 75, 1),
-      Priority.high => const Color.fromARGB(255, 161, 13, 3),
-    };
+  Widget _tag(String label) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1C120B),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: const Color(0xFF91440F), width: 0.8),
+      ),
+      child: ShaderMask(
+        shaderCallback: (bounds) => orangeGradient.createShader(bounds),
+        blendMode: BlendMode.srcIn,
+        child: Text(
+          label,
+          style: const TextStyle(
+            fontSize: 8,
+            fontWeight: FontWeight.bold,
+            letterSpacing: 0.4,
+            color: Colors.white,
+          ),
+        ),
+      ),
+    );
+  }
 
-    return tag(todo.priority.name.toUpperCase(), priorityColor);
+  Widget _priorityTag() {
+    return _tag(todo.priority.name.toUpperCase());
   }
 
   Widget _categoryTag() {
-    final categoryColor = switch (todo.category) {
-      Category.work => const Color.fromARGB(255, 1, 95, 172),
-      Category.study => const Color.fromARGB(255, 67, 3, 179),
-      Category.personal => const Color.fromARGB(255, 165, 2, 57),
-      Category.health => const Color.fromARGB(255, 1, 119, 5),
-      Category.finance => const Color.fromARGB(255, 167, 101, 4),
-      Category.other => Colors.grey,
-    };
-
-    return tag(todo.category.name.toUpperCase(), categoryColor);
+    return _tag(todo.category.name.toUpperCase());
   }
 
   Widget _dateRow() {
@@ -428,7 +485,7 @@ class TaskCard extends StatelessWidget {
           const Icon(
             Icons.calendar_today_outlined,
             size: 12,
-            color: Colors.black,
+            color: brightOrange,
           ),
           const SizedBox(width: 4),
           Expanded(
@@ -438,7 +495,7 @@ class TaskCard extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 fontSize: 10,
-                color: Colors.black,
+                color: lightOrange,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -454,12 +511,12 @@ class TaskCard extends StatelessWidget {
     final daysLeft = dueDay.difference(today).inDays;
 
     final dateColor = todo.done
-        ? const Color.fromARGB(255, 3, 94, 6)
+        ? const Color(0xFFB87333)
         : daysLeft < 0
-        ? const Color.fromARGB(255, 167, 14, 3)
+        ? const Color(0xFFFF7043)
         : daysLeft == 0
-        ? const Color.fromARGB(255, 243, 60, 4)
-        : const Color.fromARGB(255, 65, 44, 105);
+        ? const Color(0xFFFF6A00)
+        : const Color(0xFFFFB347);
 
     final dateText = todo.done
         ? 'Completed'

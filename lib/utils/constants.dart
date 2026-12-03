@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 
 class AppColors {
-  static const primary = Color.fromARGB(255, 123, 197, 231);
-  static const background = Color(0xFFF6F7FB);
-  static const button = Color.fromARGB(255, 51, 200, 219);
-  static const lightPrimary = Color(0xFFD9FFF3);
+  static const primary = Color.fromARGB(255, 238, 140, 43);
+  static const background = Color.fromARGB(255, 223, 156, 22);
+  static const button = Color.fromARGB(255, 221, 171, 34);
+  static const lightPrimary = Color.fromARGB(255, 224, 164, 43);
 
   static const taskColors = [
-  Color(0xFFA9D6F5),
-  Color(0xFFCBB8F0),
-  Color(0xFFA8E6CF),
-  Color(0xFFB8DDBB),
-];
+    Color.fromARGB(255, 237, 142, 34),
+    Color.fromARGB(255, 239, 145, 52),
+    Color.fromARGB(255, 236, 172, 93),
+    Color.fromARGB(255, 249, 210, 152),
+  ];
 }

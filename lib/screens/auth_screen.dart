@@ -26,7 +26,61 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
   bool _isLoading = false;
   bool _obscurePassword = true;
   bool _showContent = false;
+
   String? _errorMessage;
+
+  static const Color _orange = Color(0xFFFF6A00);
+  static const Color _deepOrange = Color(0xFFFF4500);
+  static const Color _lightOrange = Color(0xFFFFB347);
+  static const Color _mutedOrange = Color(0xFFFFC078);
+  Widget _buildScreenTitle() {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 28),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ShaderMask(
+            blendMode: BlendMode.srcIn,
+            shaderCallback: (bounds) {
+              return const LinearGradient(
+                colors: [_deepOrange, _orange, _lightOrange],
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+              ).createShader(bounds);
+            },
+            child: const Text(
+              'MY TODOAPP',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 36,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 3,
+                color: Colors.white,
+              ),
+            ),
+          ),
+          const SizedBox(height: 7),
+          Container(
+            width: 85,
+            height: 3,
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [_deepOrange, _orange, _lightOrange],
+              ),
+              borderRadius: BorderRadius.circular(10),
+              boxShadow: [
+                BoxShadow(
+                  color: _orange.withValues(alpha: 0.6),
+                  blurRadius: 12,
+                  spreadRadius: 1,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   void initState() {
@@ -56,10 +110,10 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
         );
 
     Future.delayed(const Duration(milliseconds: 800), () {
-      if (mounted) {
-        setState(() => _showContent = true);
-        _entranceController.forward();
-      }
+      if (!mounted) return;
+
+      setState(() => _showContent = true);
+      _entranceController.forward();
     });
   }
 
@@ -73,6 +127,8 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
   }
 
   Future<void> _submit() async {
+    if (_isLoading) return;
+
     if (!_formKey.currentState!.validate()) return;
 
     setState(() {
@@ -81,16 +137,13 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
     });
 
     try {
+      final email = _emailController.text.trim();
+      final password = _passwordController.text;
+
       if (_isLogin) {
-        await AuthService.instance.signIn(
-          email: _emailController.text,
-          password: _passwordController.text,
-        );
+        await AuthService.instance.signIn(email: email, password: password);
       } else {
-        await AuthService.instance.signUp(
-          email: _emailController.text,
-          password: _passwordController.text,
-        );
+        await AuthService.instance.signUp(email: email, password: password);
       }
     } on FirebaseAuthException catch (error) {
       if (!mounted) return;
@@ -101,6 +154,7 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
           'user-not-found' => 'No account found. Please register first.',
           'wrong-password' => 'Incorrect password. Try again.',
           'invalid-credential' => 'Invalid email or password.',
+          'user-disabled' => 'This account has been disabled.',
           'email-already-in-use' =>
             'An account already exists with this email.',
           'weak-password' =>
@@ -108,6 +162,8 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
           'network-request-failed' =>
             'Network error. Check your internet connection.',
           'too-many-requests' => 'Too many attempts. Please try again later.',
+          'operation-not-allowed' =>
+            'This authentication method is currently unavailable.',
           _ => error.message ?? 'Authentication failed. Please try again.',
         };
       });
@@ -143,26 +199,25 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
   }) {
     return SizedBox(
       width: double.infinity,
-      height: 46,
+      height: 48,
       child: DecoratedBox(
         decoration: BoxDecoration(
           gradient: LinearGradient(
             colors: onPressed == null
-                ? [Colors.blueGrey.shade400, Colors.blueGrey.shade300]
-                : const [
-                    Color(0xFF70D8E9),
-                    Color(0xFF3999D8),
-                    Color(0xFF5276C9),
-                  ],
+                ? [Colors.grey.shade800, Colors.grey.shade700]
+                : const [_deepOrange, _orange, _lightOrange],
           ),
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x55399CD1),
-              blurRadius: 16,
-              offset: Offset(0, 6),
-            ),
-          ],
+          borderRadius: BorderRadius.circular(15),
+          boxShadow: onPressed == null
+              ? []
+              : const [
+                  BoxShadow(
+                    color: Color(0x88FF6A00),
+                    blurRadius: 20,
+                    spreadRadius: 1,
+                    offset: Offset(0, 5),
+                  ),
+                ],
         ),
         child: ElevatedButton(
           onPressed: onPressed,
@@ -172,13 +227,13 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
             shadowColor: Colors.transparent,
             disabledBackgroundColor: Colors.transparent,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(15),
             ),
           ),
           child: loading
               ? const SizedBox(
-                  height: 23,
-                  width: 23,
+                  height: 22,
+                  width: 22,
                   child: CircularProgressIndicator(
                     color: Colors.white,
                     strokeWidth: 2,
@@ -186,11 +241,10 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
                 )
               : Text(
                   text,
-                  textAlign: TextAlign.center,
                   style: const TextStyle(
                     fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 0.6,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.8,
                   ),
                 ),
         ),
@@ -208,19 +262,25 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
       controller: controller,
       obscureText: password && _obscurePassword,
       textAlign: TextAlign.center,
-      style: const TextStyle(color: Colors.white, fontSize: 15),
+      style: const TextStyle(
+        color: Colors.white,
+        fontSize: 15,
+        fontWeight: FontWeight.w500,
+      ),
       keyboardType: password
           ? TextInputType.visiblePassword
           : TextInputType.emailAddress,
+      textInputAction: password ? TextInputAction.done : TextInputAction.next,
       autofillHints: password
           ? (_isLogin
                 ? const [AutofillHints.password]
                 : const [AutofillHints.newPassword])
           : const [AutofillHints.email],
+      onFieldSubmitted: password ? (_) => _submit() : null,
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: const TextStyle(color: Color(0xFFD4F5FF)),
-        prefixIcon: Icon(icon, color: const Color(0xFFB9EDFF)),
+        labelStyle: const TextStyle(color: _mutedOrange, fontSize: 13),
+        prefixIcon: Icon(icon, color: _lightOrange, size: 21),
         suffixIcon: password
             ? IconButton(
                 onPressed: () {
@@ -231,32 +291,32 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
                 icon: Icon(
                   _obscurePassword
                       ? Icons.visibility_off_outlined
-                      : Icons.visibility_off_outlined,
-                  color: const Color(0xFFB9EDFF),
+                      : Icons.visibility_outlined,
+                  color: _lightOrange,
                 ),
               )
             : null,
         filled: true,
-        fillColor: const Color(0x332A91B8),
+        fillColor: const Color(0xFF17110D),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
-          vertical: 13,
+          vertical: 14,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(15),
-          borderSide: const BorderSide(color: Color(0x887DDFF5)),
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: Color(0xAA9B4815), width: 1),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(15),
-          borderSide: const BorderSide(color: Color(0xFF9CEAFF), width: 1.6),
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: _orange, width: 1.6),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(15),
+          borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(color: Colors.redAccent),
         ),
         focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(15),
-          borderSide: const BorderSide(color: Colors.redAccent),
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: Colors.redAccent, width: 1.5),
         ),
       ),
       validator: (value) {
@@ -281,18 +341,52 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
   }
 
   @override
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: const Color(0xFF050505),
+      resizeToAvoidBottomInset: true,
       body: Stack(
         fit: StackFit.expand,
         children: [
-          Image.asset(
-            'lib/assets/images/bioluminescent_plankton.jpeg',
-            fit: BoxFit.cover,
-            errorBuilder: (context, error, stackTrace) {
-              return const ColoredBox(color: Color(0xFF031B32));
-            },
+          const ColoredBox(color: Color(0xFF050505)),
+
+          Positioned(
+            top: -130,
+            left: -100,
+            child: Container(
+              width: 320,
+              height: 320,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    _deepOrange.withValues(alpha: 0.20),
+                    _orange.withValues(alpha: 0.06),
+                    Colors.transparent,
+                  ],
+                ),
+              ),
+            ),
+          ),
+
+          Positioned(
+            bottom: -150,
+            right: -110,
+            child: Container(
+              width: 360,
+              height: 360,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    _orange.withValues(alpha: 0.17),
+                    _deepOrange.withValues(alpha: 0.05),
+                    Colors.transparent,
+                  ],
+                ),
+              ),
+            ),
           ),
 
           Positioned.fill(
@@ -300,7 +394,9 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
               animation: _particleController,
               builder: (context, child) {
                 return CustomPaint(
-                  painter: _BubblePainter(progress: _particleController.value),
+                  painter: _ParticlePainter(
+                    progress: _particleController.value,
+                  ),
                 );
               },
             ),
@@ -312,42 +408,46 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
                 return SingleChildScrollView(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 22,
-                    vertical: 20,
+                    vertical: 24,
                   ),
                   child: ConstrainedBox(
                     constraints: BoxConstraints(
-                      minHeight: constraints.maxHeight,
+                      minHeight: constraints.maxHeight - 48,
                     ),
-                    child: Column(
-                      children: [
-                        SizedBox(height: constraints.maxHeight * 0.48),
-                        ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 430),
-                          child: AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 500),
-                            switchInCurve: Curves.easeOutCubic,
-                            switchOutCurve: Curves.easeIn,
-                            child: _showContent
-                                ? FadeTransition(
-                                    key: const ValueKey('auth-content'),
-                                    opacity: _fadeAnimation,
-                                    child: SlideTransition(
-                                      position: _slideAnimation,
-                                      child: _buildAuthCard(),
-                                    ),
-                                  )
-                                : const SizedBox(
-                                    key: ValueKey('auth-loading'),
-                                    height: 100,
-                                    child: Center(
-                                      child: CircularProgressIndicator(
-                                        color: Color(0xFF9CEAFF),
-                                      ),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 430),
+                        child: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 500),
+                          switchInCurve: Curves.easeOutCubic,
+                          switchOutCurve: Curves.easeIn,
+                          child: _showContent
+                              ? FadeTransition(
+                                  key: const ValueKey('auth-content'),
+                                  opacity: _fadeAnimation,
+                                  child: SlideTransition(
+                                    position: _slideAnimation,
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        _buildScreenTitle(),
+                                        _buildAuthCard(),
+                                      ],
                                     ),
                                   ),
-                          ),
+                                )
+                              : const SizedBox(
+                                  key: ValueKey('auth-loading'),
+                                  height: 100,
+                                  child: Center(
+                                    child: CircularProgressIndicator(
+                                      color: _orange,
+                                      strokeWidth: 2.5,
+                                    ),
+                                  ),
+                                ),
                         ),
-                      ],
+                      ),
                     ),
                   ),
                 );
@@ -361,11 +461,15 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
 
   Widget _buildAuthCard() {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 22),
       decoration: BoxDecoration(
-        color: Colors.transparent,
+        color: const Color(0xDD090909),
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0x667DEBFF), width: 1.2),
+        border: Border.all(color: const Color(0xCCFF6A00), width: 1.2),
+        boxShadow: const [
+          BoxShadow(color: Color(0x44FF6A00), blurRadius: 25, spreadRadius: 1),
+          BoxShadow(color: Colors.black, blurRadius: 20, offset: Offset(0, 10)),
+        ],
       ),
       child: Form(
         key: _formKey,
@@ -373,63 +477,86 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              _isLogin ? 'Welcome Back' : 'Join the Journey',
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 23,
-                fontWeight: FontWeight.bold,
-                letterSpacing: 0.5,
+            ShaderMask(
+              blendMode: BlendMode.srcIn,
+              shaderCallback: (bounds) {
+                return const LinearGradient(
+                  colors: [_deepOrange, _orange, _lightOrange],
+                ).createShader(bounds);
+              },
+              child: Text(
+                _isLogin ? 'Welcome Back' : 'Join the Journey',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 25,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 0.7,
+                ),
               ),
             ),
-            const SizedBox(height: 7),
+
+            const SizedBox(height: 8),
+
             Text(
               _isLogin
                   ? 'Sign in to continue to your tasks.'
                   : 'Create an account and manage your tasks anywhere.',
               textAlign: TextAlign.center,
               style: const TextStyle(
-                fontWeight: FontWeight.bold,
-                color: Color(0xFFD0F2FF),
+                color: Color(0xFFFFD2A6),
                 fontSize: 13,
-                height: 1.4,
+                fontWeight: FontWeight.w500,
+                height: 1.5,
               ),
             ),
-            const SizedBox(height: 14),
+
+            const SizedBox(height: 22),
+
             _buildField(
               controller: _emailController,
               label: 'Email address',
               icon: Icons.email_outlined,
               password: false,
             ),
-            const SizedBox(height: 13),
+
+            const SizedBox(height: 15),
+
             _buildField(
               controller: _passwordController,
               label: 'Password',
               icon: Icons.lock_outline_rounded,
               password: true,
             ),
+
             if (_errorMessage != null) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: 13),
               Text(
                 _errorMessage!,
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: Color(0xFFFFB8B8), fontSize: 12),
+                style: const TextStyle(
+                  color: Color(0xFFFF8A80),
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ],
-            const SizedBox(height: 18),
+
+            const SizedBox(height: 22),
+
             _gradientButton(
-              text: _isLogin ? 'Sign In' : 'Create Account',
+              text: _isLogin ? 'SIGN IN' : 'CREATE ACCOUNT',
               onPressed: _isLoading ? null : _submit,
               loading: _isLoading,
             ),
-            const SizedBox(height: 8),
+
+            const SizedBox(height: 10),
+
             TextButton(
               onPressed: _isLoading ? null : _switchMode,
               style: TextButton.styleFrom(
-                foregroundColor: const Color(0xFFBCEEFF),
-                padding: const EdgeInsets.symmetric(vertical: 8),
+                foregroundColor: _lightOrange,
+                padding: const EdgeInsets.symmetric(vertical: 10),
               ),
               child: Text(
                 _isLogin
@@ -438,7 +565,7 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   fontSize: 12,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),
@@ -449,16 +576,16 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
   }
 }
 
-class _BubblePainter extends CustomPainter {
+class _ParticlePainter extends CustomPainter {
   final double progress;
 
-  _BubblePainter({required this.progress});
+  _ParticlePainter({required this.progress});
 
   @override
   void paint(Canvas canvas, Size size) {
     final random = math.Random(27);
 
-    for (int i = 0; i < 32; i++) {
+    for (int i = 0; i < 36; i++) {
       final x = random.nextDouble() * size.width;
       final baseY = random.nextDouble() * size.height;
 
@@ -466,31 +593,31 @@ class _BubblePainter extends CustomPainter {
 
       final y = (baseY - progress * size.height * speed) % size.height;
 
-      final radius = 2.0 + random.nextDouble() * 5.0;
+      final radius = 1.5 + random.nextDouble() * 4.0;
 
       final phase = progress * math.pi * 2 + i;
 
-      final opacity = (0.35 + (math.sin(phase) + 1) * 0.2).clamp(0.0, 0.8);
+      final opacity = (0.25 + (math.sin(phase) + 1) * 0.2).clamp(0.0, 0.7);
 
       final center = Offset(x, y);
 
       final glowPaint = Paint()
-        ..color = Color.fromRGBO(150, 230, 255, opacity * 0.25)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7);
+        ..color = Color.fromRGBO(255, 106, 0, opacity * 0.25)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8);
 
       canvas.drawCircle(center, radius * 2, glowPaint);
 
-      final bubblePaint = Paint()
+      final particlePaint = Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.1
         ..color = i % 2 == 0
-            ? Color.fromRGBO(180, 235, 255, opacity)
-            : Color.fromRGBO(255, 255, 255, opacity);
+            ? Color.fromRGBO(255, 140, 40, opacity)
+            : Color.fromRGBO(255, 190, 110, opacity);
 
-      canvas.drawCircle(center, radius, bubblePaint);
+      canvas.drawCircle(center, radius, particlePaint);
 
       final highlightPaint = Paint()
-        ..color = Color.fromRGBO(255, 255, 255, opacity * 0.9)
+        ..color = Color.fromRGBO(255, 220, 180, opacity * 0.9)
         ..style = PaintingStyle.fill;
 
       canvas.drawCircle(
@@ -502,7 +629,7 @@ class _BubblePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _BubblePainter oldDelegate) {
+  bool shouldRepaint(covariant _ParticlePainter oldDelegate) {
     return oldDelegate.progress != progress;
   }
 }

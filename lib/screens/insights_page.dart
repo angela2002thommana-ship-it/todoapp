@@ -1,17 +1,22 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/todo.dart';
 import '../services/notification_service.dart';
-import '../painters/pie_painter.dart';
 import '../utils/todo_utils.dart';
-import '../widgets/common_widgets.dart';
-import '../widgets/video_background.dart';
 
 class InsightsPage extends StatelessWidget {
   final List<Todo> todos;
 
   const InsightsPage({super.key, required this.todos});
+
+  static const Color orange = Color(0xFFFF6A00);
+  static const Color deepOrange = Color(0xFFFF4500);
+  static const Color lightOrange = Color(0xFFFFB347);
+  static const Color mutedOrange = Color(0xFFFFC078);
+  static const Color background = Color(0xFF050505);
 
   int completedOn(DateTime date) {
     return todos.where((todo) {
@@ -26,24 +31,16 @@ class InsightsPage extends StatelessWidget {
   }
 
   int priorityCount(Priority priority) {
-    return todos.where((todo) {
-      return todo.priority == priority;
-    }).length;
+    return todos.where((todo) => todo.priority == priority).length;
   }
 
   int categoryCount(Category category) {
-    return todos.where((todo) {
-      return todo.category == category;
-    }).length;
+    return todos.where((todo) => todo.category == category).length;
   }
 
-  int get completed {
-    return todos.where((todo) => todo.done).length;
-  }
+  int get completed => todos.where((todo) => todo.done).length;
 
-  int get pending {
-    return todos.where((todo) => !todo.done).length;
-  }
+  int get pending => todos.where((todo) => !todo.done).length;
 
   int get overdue {
     return todos.where((todo) {
@@ -71,7 +68,6 @@ class InsightsPage extends StatelessWidget {
     var date = DateTime.now();
     date = DateTime(date.year, date.month, date.day);
 
-    // If nothing has been completed today, check yesterday.
     if (completedOn(date) == 0) {
       date = date.subtract(const Duration(days: 1));
     }
@@ -125,26 +121,23 @@ class InsightsPage extends StatelessWidget {
   }
 
   double horizontalPadding(double width) {
-    if (width < 500) return 8;
-    if (width < 900) return 12;
+    if (width < 500) return 9;
+    if (width < 900) return 13;
     return 18;
   }
 
   double gridGap(double width) {
-    if (width < 500) return 7;
-    if (width < 900) return 10;
+    if (width < 500) return 8;
+    if (width < 900) return 11;
     return 14;
   }
 
-  double detailRatio(double width, int columns) {
-    if (columns == 1) return 1.30;
-    if (width < 950) return 0.95;
-    if (width < 1350) return 1.0;
-    return 1.15;
+  double formatDuration(int seconds) {
+    return seconds < 0 ? 0 : seconds.toDouble();
   }
 
-  String formatDuration(int seconds) {
-    final safeSeconds = seconds < 0 ? 0 : seconds;
+  String durationText(int seconds) {
+    final safeSeconds = formatDuration(seconds).toInt();
     final hours = safeSeconds ~/ 3600;
     final minutes = (safeSeconds % 3600) ~/ 60;
 
@@ -167,89 +160,138 @@ class InsightsPage extends StatelessWidget {
     final padding = horizontalPadding(width);
     final gap = gridGap(width);
 
-    return VideoBackground(
-      overlayColor: Colors.transparent,
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        extendBodyBehindAppBar: true,
-        appBar: AppBar(
-          title: const Text(
+    return Scaffold(
+      backgroundColor: background,
+      appBar: AppBar(
+        title: ShaderMask(
+          blendMode: BlendMode.srcIn,
+          shaderCallback: (bounds) {
+            return const LinearGradient(
+              colors: [deepOrange, orange, lightOrange],
+            ).createShader(bounds);
+          },
+          child: const Text(
             'Insights',
-            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-          ),
-          backgroundColor: Colors.transparent,
-          surfaceTintColor: Colors.transparent,
-          elevation: 0,
-          scrolledUnderElevation: 0,
-          foregroundColor: Colors.white,
-        ),
-        body: SafeArea(
-          child: CustomScrollView(
-            key: const PageStorageKey('insights_scroll'),
-            primary: false,
-            physics: const AlwaysScrollableScrollPhysics(
-              parent: ClampingScrollPhysics(),
+            style: TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 0.5,
             ),
-            slivers: [
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(padding, 10, padding, 0),
-                sliver: SliverToBoxAdapter(child: _achievementCard()),
-              ),
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(padding, gap, padding, 0),
-                sliver: SliverToBoxAdapter(
-                  child: DailyNotificationSettingsCard(
-                    summaryBody:
-                        '$completedToday tasks completed today. '
-                        'Focus time: ${formatDuration(totalTrackedSeconds)}. '
-                        '$achievementMessage',
-                  ),
-                ),
-              ),
-              SliverToBoxAdapter(child: SizedBox(height: gap)),
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(padding, 0, padding, 0),
-                sliver: SliverGrid(
-                  delegate: SliverChildListDelegate([
-                    statCard('Completed', '$completed', Icons.check_circle),
-                    statCard('Pending', '$pending', Icons.pending),
-                    statCard('Overdue', '$overdue', Icons.warning),
-                    statCard('Due Today', '$today', Icons.today),
-                    statCard(
-                      'Streak',
-                      '$streak days',
-                      Icons.local_fire_department,
-                    ),
-                  ]),
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: statCount,
-                    crossAxisSpacing: gap,
-                    mainAxisSpacing: gap,
-                    childAspectRatio: width < 500 ? 1.25 : 1.55,
-                  ),
-                ),
-              ),
-              SliverToBoxAdapter(child: SizedBox(height: gap)),
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(padding, 0, padding, 30),
-                sliver: SliverGrid(
-                  delegate: SliverChildListDelegate([
-                    _progressCard(width),
-                    _priorityCard(width),
-                    _categoryCard(width),
-                    _weeklyCard(width),
-                  ]),
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: detailCount,
-                    crossAxisSpacing: gap,
-                    mainAxisSpacing: gap,
-                    childAspectRatio: detailRatio(width, detailCount),
-                  ),
-                ),
-              ),
-            ],
           ),
         ),
+        backgroundColor: background,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        foregroundColor: lightOrange,
+      ),
+      body: SafeArea(
+        child: CustomScrollView(
+          key: const PageStorageKey('insights_scroll'),
+          primary: false,
+          physics: const AlwaysScrollableScrollPhysics(
+            parent: ClampingScrollPhysics(),
+          ),
+          slivers: [
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(padding, 10, padding, 0),
+              sliver: SliverToBoxAdapter(child: _achievementCard()),
+            ),
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(padding, gap, padding, 0),
+              sliver: SliverToBoxAdapter(
+                child: DailyNotificationSettingsCard(
+                  summaryBody:
+                      '$completedToday tasks completed today. '
+                      'Focus time: ${durationText(totalTrackedSeconds)}. '
+                      '$achievementMessage',
+                ),
+              ),
+            ),
+            SliverToBoxAdapter(child: SizedBox(height: gap + 4)),
+            SliverToBoxAdapter(
+              child: _sectionHeading(
+                'TASK OVERVIEW',
+                Icons.dashboard_customize_rounded,
+              ),
+            ),
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(padding, 8, padding, 0),
+              sliver: SliverGrid(
+                delegate: SliverChildListDelegate([
+                  _statCard(
+                    'Completed',
+                    '$completed',
+                    Icons.check_circle_rounded,
+                  ),
+                  _statCard(
+                    'Pending',
+                    '$pending',
+                    Icons.pending_actions_rounded,
+                  ),
+                  _statCard('Overdue', '$overdue', Icons.warning_amber_rounded),
+                  _statCard('Due Today', '$today', Icons.today_rounded),
+                  _statCard(
+                    'Streak',
+                    '$streak days',
+                    Icons.local_fire_department_rounded,
+                  ),
+                ]),
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: statCount,
+                  crossAxisSpacing: gap,
+                  mainAxisSpacing: gap,
+                  mainAxisExtent: width < 500 ? 112 : 125,
+                ),
+              ),
+            ),
+            SliverToBoxAdapter(child: SizedBox(height: gap + 8)),
+            SliverToBoxAdapter(
+              child: _sectionHeading(
+                'PRODUCTIVITY ANALYTICS',
+                Icons.insights_rounded,
+              ),
+            ),
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(padding, 8, padding, 30),
+              sliver: SliverGrid(
+                delegate: SliverChildListDelegate([
+                  _progressCard(),
+                  _priorityCard(),
+                  _categoryCard(),
+                  _weeklyCard(width),
+                ]),
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: detailCount,
+                  crossAxisSpacing: gap,
+                  mainAxisSpacing: gap,
+                  mainAxisExtent: width < 600 ? 235 : 245,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _sectionHeading(String title, IconData icon) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 2),
+      child: Row(
+        children: [
+          Icon(icon, color: orange, size: 19),
+          const SizedBox(width: 8),
+          Text(
+            title,
+            style: const TextStyle(
+              color: lightOrange,
+              fontSize: 12,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 1.2,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -259,19 +301,11 @@ class InsightsPage extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFE9E4FF), Color(0xFFDDF2FF), Color(0xFFFFE5F0)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: const Color(0xFF0D0D0D),
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.8)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
+        border: Border.all(color: const Color(0xCCFF6A00), width: 1.2),
+        boxShadow: const [
+          BoxShadow(color: Color(0x33FF6A00), blurRadius: 20, spreadRadius: 1),
         ],
       ),
       child: Column(
@@ -280,15 +314,20 @@ class InsightsPage extends StatelessWidget {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(10),
+                padding: const EdgeInsets.all(11),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.8),
+                  gradient: const LinearGradient(
+                    colors: [deepOrange, orange, lightOrange],
+                  ),
                   borderRadius: BorderRadius.circular(14),
+                  boxShadow: const [
+                    BoxShadow(color: Color(0x66FF6A00), blurRadius: 12),
+                  ],
                 ),
                 child: const Icon(
                   Icons.emoji_events_rounded,
-                  color: Color(0xFF7255C7),
-                  size: 26,
+                  color: Colors.white,
+                  size: 25,
                 ),
               ),
               const SizedBox(width: 12),
@@ -299,15 +338,15 @@ class InsightsPage extends StatelessWidget {
                     Text(
                       'Your Daily Achievements',
                       style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF332C55),
+                        fontSize: 17,
+                        fontWeight: FontWeight.w900,
+                        color: lightOrange,
                       ),
                     ),
-                    SizedBox(height: 3),
+                    SizedBox(height: 4),
                     Text(
                       'Small steps create big progress',
-                      style: TextStyle(fontSize: 12, color: Color(0xFF655E80)),
+                      style: TextStyle(fontSize: 12, color: Colors.white60),
                     ),
                   ],
                 ),
@@ -324,15 +363,15 @@ class InsightsPage extends StatelessWidget {
                   value: '$completedToday',
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 9),
               Expanded(
                 child: _achievementMetric(
                   icon: Icons.timer_rounded,
                   label: 'Focus time',
-                  value: formatDuration(totalTrackedSeconds),
+                  value: durationText(totalTrackedSeconds),
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 9),
               Expanded(
                 child: _achievementMetric(
                   icon: Icons.local_fire_department_rounded,
@@ -342,21 +381,22 @@ class InsightsPage extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 15),
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.65),
+              color: const Color(0xFF1A1009),
               borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0x665D2D11)),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Icon(
-                  Icons.favorite_rounded,
+                  Icons.local_fire_department_rounded,
                   size: 19,
-                  color: Color(0xFFCB6494),
+                  color: orange,
                 ),
                 const SizedBox(width: 9),
                 Expanded(
@@ -366,7 +406,7 @@ class InsightsPage extends StatelessWidget {
                       fontSize: 13,
                       height: 1.45,
                       fontWeight: FontWeight.w500,
-                      color: Color(0xFF443B61),
+                      color: Color(0xFFFFD2A6),
                     ),
                   ),
                 ),
@@ -385,63 +425,45 @@ class InsightsPage extends StatelessWidget {
   }) {
     return Container(
       constraints: const BoxConstraints(minHeight: 88),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 11),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.72),
+        color: const Color(0xFF17100B),
         borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0x775D2D11)),
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, size: 20, color: const Color(0xFF7255C7)),
+          Icon(icon, size: 20, color: orange),
           const SizedBox(height: 7),
-          Text(
-            value,
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-              color: Color(0xFF332C55),
+          ShaderMask(
+            blendMode: BlendMode.srcIn,
+            shaderCallback: (bounds) {
+              return const LinearGradient(colors: [deepOrange, lightOrange])
+                  .createShader(bounds);
+            },
+            child: Text(
+              value,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w900,
+                color: Colors.white,
+              ),
             ),
           ),
-          const SizedBox(height: 3),
+          const SizedBox(height: 4),
           Text(
             label,
             textAlign: TextAlign.center,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 10, color: Color(0xFF655E80)),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _progressCard(double width) {
-    return _whiteCard(
-      child: Column(
-        children: [
-          const Text(
-            'Progress',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 8),
-          Expanded(
-            child: CustomPaint(
-              painter: PiePainter(completed.toDouble(), pending.toDouble()),
-              child: Center(
-                child: Text(
-                  todos.isEmpty
-                      ? '0%'
-                      : '${(completed / todos.length * 100).round()}%',
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
+            style: const TextStyle(
+              fontSize: 10,
+              color: Colors.white60,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ],
@@ -449,78 +471,200 @@ class InsightsPage extends StatelessWidget {
     );
   }
 
-  Widget _priorityCard(double width) {
-    return _whiteCard(
+  Widget _statCard(String title, String value, IconData icon) {
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0D0D0D),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xAA9B4815), width: 1),
+        boxShadow: const [
+          BoxShadow(color: Color(0x22FF6A00), blurRadius: 12, spreadRadius: 1),
+        ],
+      ),
       child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Text(
-            'Priority',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 8),
-          ...Priority.values.map((priority) {
-            return Padding(
-              padding: const EdgeInsets.symmetric(vertical: 3),
-              child: Row(
-                children: [
-                  Icon(Icons.circle, size: 8, color: priorityColor(priority)),
-                  const SizedBox(width: 7),
-                  Expanded(
-                    child: Text(
-                      priorityName(priority),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  Text(
-                    '${priorityCount(priority)}',
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                ],
+          Icon(icon, color: orange, size: 21),
+          const SizedBox(height: 7),
+          ShaderMask(
+            blendMode: BlendMode.srcIn,
+            shaderCallback: (bounds) {
+              return const LinearGradient(colors: [deepOrange, lightOrange])
+                  .createShader(bounds);
+            },
+            child: Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 19,
+                fontWeight: FontWeight.w900,
               ),
-            );
-          }),
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: Colors.white60,
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _categoryCard(double width) {
-    return _whiteCard(
-      child: Column(
-        children: [
-          const Text(
-            'Categories',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+  // UPDATED: Semicircular speedometer replaces the previous donut chart.
+  Widget _progressCard() {
+    final percentage = todos.isEmpty
+        ? 0.0
+        : (completed / todos.length).clamp(0.0, 1.0);
+
+    return _panelCard(
+      title: 'Overall Progress',
+      icon: Icons.speed_rounded,
+      child: Expanded(
+        child: Center(
+          child: SizedBox(
+            width: 180,
+            height: 145,
+            child: CustomPaint(
+              painter: _SpeedometerPainter(progress: percentage),
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 38),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ShaderMask(
+                        blendMode: BlendMode.srcIn,
+                        shaderCallback: (bounds) {
+                          return const LinearGradient(
+                            colors: [deepOrange, lightOrange],
+                          ).createShader(bounds);
+                        },
+                        child: Text(
+                          '${(percentage * 100).round()}%',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 27,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      const Text(
+                        'COMPLETED',
+                        style: TextStyle(
+                          color: Colors.white60,
+                          fontSize: 9,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ),
-          const SizedBox(height: 8),
-          ...Category.values.map((category) {
+        ),
+      ),
+    );
+  }
+
+  Widget _priorityCard() {
+    return _panelCard(
+      title: 'Priority Breakdown',
+      icon: Icons.flag_rounded,
+      child: Expanded(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: Priority.values.map((priority) {
+            final count = priorityCount(priority);
+
             return Padding(
-              padding: const EdgeInsets.symmetric(vertical: 2),
+              padding: const EdgeInsets.symmetric(vertical: 5),
               child: Row(
                 children: [
-                  const Icon(
-                    Icons.category,
-                    size: 15,
-                    color: Color.fromARGB(255, 20, 4, 163),
+                  Icon(Icons.circle, size: 9, color: priorityColor(priority)),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: Text(
+                      priorityName(priority),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ),
-                  const SizedBox(width: 6),
+                  Text(
+                    '$count',
+                    style: const TextStyle(
+                      color: lightOrange,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 13,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }).toList(),
+        ),
+      ),
+    );
+  }
+
+  Widget _categoryCard() {
+    return _panelCard(
+      title: 'Categories',
+      icon: Icons.category_rounded,
+      child: Expanded(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: Category.values.map((category) {
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 3),
+              child: Row(
+                children: [
+                  const Icon(Icons.folder_rounded, size: 14, color: orange),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       categoryName(category),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                   Text(
                     '${categoryCount(category)}',
-                    style: const TextStyle(fontWeight: FontWeight.bold),
+                    style: const TextStyle(
+                      color: lightOrange,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 12,
+                    ),
                   ),
                 ],
               ),
             );
-          }),
-        ],
+          }).toList(),
+        ),
       ),
     );
   }
@@ -542,6 +686,7 @@ class InsightsPage extends StatelessWidget {
       }
 
       final completedDate = todo.actualCompletionDate!;
+
       final date = DateTime(
         completedDate.year,
         completedDate.month,
@@ -561,67 +706,78 @@ class InsightsPage extends StatelessWidget {
     final today = DateTime(now.year, now.month, now.day);
 
     final counts = weeklyCompletionCounts;
+
     final values = List.generate(7, (index) {
       final date = today.subtract(Duration(days: 6 - index));
       return counts[date] ?? 0;
     });
 
-    final max = values.fold<int>(1, (a, b) => a > b ? a : b);
+    final maxValue = values.fold<int>(1, (a, b) => a > b ? a : b);
 
-    return _whiteCard(
-      child: Column(
-        children: [
-          const Text(
-            'Weekly Productivity',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17),
-          ),
-          const SizedBox(height: 8),
-          Expanded(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: List.generate(7, (index) {
-                final value = values[index];
+    return _panelCard(
+      title: 'Weekly Productivity',
+      icon: Icons.bar_chart_rounded,
+      child: Expanded(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          children: List.generate(7, (index) {
+            final value = values[index];
+            final barHeight = 85.0 * value / maxValue;
 
-                final barHeight = 70.0 * value / max;
+            final date = today.subtract(Duration(days: 6 - index));
+            final isToday = index == 6;
 
-                final date = today.subtract(Duration(days: 6 - index));
-
-                return Flexible(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text('$value', style: const TextStyle(fontSize: 10)),
-                      const SizedBox(height: 3),
-                      Container(
-                        width: width < 500 ? 9 : 12,
-                        height: barHeight < 4 ? 4 : barHeight,
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [
-                              Color.fromARGB(255, 22, 1, 112),
-                              Color.fromARGB(255, 57, 114, 221),
-                            ],
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                          ),
-                          borderRadius: BorderRadius.circular(5),
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        _dayName(date),
-                        style: const TextStyle(fontSize: 10),
-                      ),
-                    ],
+            return Flexible(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.end,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '$value',
+                    style: TextStyle(
+                      color: isToday ? lightOrange : Colors.white60,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
-                );
-              }),
-            ),
-          ),
-        ],
+                  const SizedBox(height: 5),
+                  Container(
+                    width: width < 500 ? 12 : 17,
+                    height: math.max(4.0, barHeight),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: isToday
+                            ? const [lightOrange, orange, deepOrange]
+                            : const [orange, deepOrange],
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                      ),
+                      borderRadius: BorderRadius.circular(6),
+                      boxShadow: [
+                        BoxShadow(
+                          color: orange.withValues(
+                            alpha: isToday ? 0.35 : 0.15,
+                          ),
+                          blurRadius: 8,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 7),
+                  Text(
+                    _dayName(date),
+                    style: TextStyle(
+                      color: isToday ? lightOrange : Colors.white54,
+                      fontSize: 10,
+                      fontWeight: isToday ? FontWeight.w900 : FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
+        ),
       ),
     );
   }
@@ -631,18 +787,162 @@ class InsightsPage extends StatelessWidget {
     return names[date.weekday - 1];
   }
 
-  Widget _whiteCard({required Widget child}) {
+  Widget _panelCard({
+    required String title,
+    required IconData icon,
+    required Widget child,
+  }) {
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color.fromARGB(1, 255, 255, 255).withValues(alpha: 0.78),
+        color: const Color(0xFF0D0D0D),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: const Color.fromARGB(3, 255, 255, 255).withValues(alpha: 0.7),
-        ),
+        border: Border.all(color: const Color(0xAA9B4815), width: 1),
+        boxShadow: const [
+          BoxShadow(color: Color(0x22FF6A00), blurRadius: 14, spreadRadius: 1),
+        ],
       ),
-      child: child,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, color: orange, size: 19),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: lightOrange,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          child,
+        ],
+      ),
     );
+  }
+}
+
+// Orange gradient speedometer with black reading marks.
+class _SpeedometerPainter extends CustomPainter {
+  final double progress;
+
+  const _SpeedometerPainter({required this.progress});
+
+  static const Color deepOrange = Color(0xFFFF4500);
+  static const Color orange = Color(0xFFFF6A00);
+  static const Color lightOrange = Color(0xFFFFB347);
+  static const Color trackColor = Color(0xFF382010);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final value = progress.clamp(0.0, 1.0);
+
+    const startAngle = math.pi;
+    const totalSweep = math.pi;
+
+    final diameter = size.width - 24;
+
+    final rect = Rect.fromLTWH(12, 4, diameter, diameter);
+
+    final center = rect.center;
+    final radius = diameter / 2;
+    // Background track.
+    final trackPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 15
+      ..strokeCap = StrokeCap.round
+      ..color = trackColor;
+
+    canvas.drawArc(rect, startAngle, totalSweep, false, trackPaint);
+
+    // Orange gradient progress arc.
+    final progressPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 15
+      ..strokeCap = StrokeCap.round
+      ..shader = const LinearGradient(
+        begin: Alignment.centerLeft,
+        end: Alignment.centerRight,
+        colors: [deepOrange, orange, lightOrange, orange, deepOrange],
+      ).createShader(rect);
+
+    if (value > 0) {
+      canvas.drawArc(
+        rect,
+        startAngle,
+        totalSweep * value,
+        false,
+        progressPaint,
+      );
+    }
+
+    // Black reading lines on the orange portion.
+    // Every fourth line is longer and thicker.
+    if (value > 0) {
+      const int divisions = 40;
+
+      for (var i = 0; i <= divisions; i++) {
+        final fraction = i / divisions;
+
+        if (fraction > value) continue;
+
+        final angle = startAngle + totalSweep * fraction;
+
+        final isMajor = i % 4 == 0;
+        final outerRadius = radius - 1;
+        final innerRadius = radius - (isMajor ? 13 : 8);
+
+        final outerPoint = Offset(
+          center.dx + math.cos(angle) * outerRadius,
+          center.dy + math.sin(angle) * outerRadius,
+        );
+
+        final innerPoint = Offset(
+          center.dx + math.cos(angle) * innerRadius,
+          center.dy + math.sin(angle) * innerRadius,
+        );
+
+        final tickPaint = Paint()
+          ..color = const Color(0xFF080503)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = isMajor ? 2.6 : 1.6
+          ..strokeCap = StrokeCap.round;
+
+        canvas.drawLine(outerPoint, innerPoint, tickPaint);
+      }
+    }
+
+    // Small black end markers.
+    final markerPaint = Paint()
+      ..color = const Color(0xFF080503)
+      ..style = PaintingStyle.fill;
+
+    final leftMarker = Offset(
+      center.dx + math.cos(startAngle) * radius,
+      center.dy + math.sin(startAngle) * radius,
+    );
+
+    final rightMarker = Offset(
+      center.dx + math.cos(startAngle + totalSweep) * radius,
+      center.dy + math.sin(startAngle + totalSweep) * radius,
+    );
+
+    canvas.drawCircle(leftMarker, 3, markerPaint);
+    canvas.drawCircle(rightMarker, 3, markerPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _SpeedometerPainter oldDelegate) {
+    return oldDelegate.progress != progress;
   }
 }
 
@@ -658,6 +958,10 @@ class DailyNotificationSettingsCard extends StatefulWidget {
 
 class _DailyNotificationSettingsCardState
     extends State<DailyNotificationSettingsCard> {
+  static const Color orange = Color(0xFFFF6A00);
+  static const Color deepOrange = Color(0xFFFF4500);
+  static const Color lightOrange = Color(0xFFFFB347);
+
   static const String _enabledKey = 'daily_summary_enabled';
   static const String _hourKey = 'daily_summary_hour';
   static const String _minuteKey = 'daily_summary_minute';
@@ -692,7 +996,9 @@ class _DailyNotificationSettingsCardState
       }
     } catch (error) {
       if (!mounted) return;
+
       setState(() => _isLoading = false);
+
       debugPrint('Could not load notification settings: $error');
     }
   }
@@ -722,6 +1028,24 @@ class _DailyNotificationSettingsCardState
       context: context,
       initialTime: TimeOfDay(hour: _hour, minute: _minute),
       helpText: 'Choose your daily summary time',
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: const ColorScheme.dark(
+              primary: orange,
+              onPrimary: Colors.white,
+              secondary: lightOrange,
+              onSecondary: Colors.black,
+              surface: Color(0xFF111111),
+              onSurface: Colors.white,
+            ),
+            dialogTheme: const DialogThemeData(
+              backgroundColor: Color(0xFF111111),
+            ),
+          ),
+          child: child!,
+        );
+      },
     );
 
     if (selectedTime == null || !mounted) return;
@@ -746,6 +1070,7 @@ class _DailyNotificationSettingsCardState
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
+          backgroundColor: const Color(0xFF211208),
           content: Text(
             _enabled
                 ? 'Daily summary set for ${_formatTime(context)}.'
@@ -775,8 +1100,10 @@ class _DailyNotificationSettingsCardState
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
+          backgroundColor: Color(0xFF211208),
           content: Text(
-            'Could not update the notification. Please check notification permissions.',
+            'Could not update the notification. '
+            'Please check notification permissions.',
           ),
         ),
       );
@@ -810,6 +1137,7 @@ class _DailyNotificationSettingsCardState
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
+          backgroundColor: const Color(0xFF211208),
           content: Text(
             value
                 ? 'Daily achievement notifications enabled.'
@@ -840,8 +1168,10 @@ class _DailyNotificationSettingsCardState
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
+          backgroundColor: Color(0xFF211208),
           content: Text(
-            'Could not update notification settings. Please check notification permissions.',
+            'Could not update notification settings. '
+            'Please check notification permissions.',
           ),
         ),
       );
@@ -856,28 +1186,25 @@ class _DailyNotificationSettingsCardState
 
   @override
   Widget build(BuildContext context) {
-    final textColor = Theme.of(context).colorScheme.onSurface;
-
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.92),
+        color: const Color(0xFF0D0D0D),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFDCD5F5)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
+        border: Border.all(color: const Color(0xAA9B4815), width: 1),
+        boxShadow: const [
+          BoxShadow(color: Color(0x22FF6A00), blurRadius: 15, spreadRadius: 1),
         ],
       ),
       child: _isLoading
           ? const Center(
               child: Padding(
                 padding: EdgeInsets.all(12),
-                child: CircularProgressIndicator(),
+                child: CircularProgressIndicator(
+                  color: orange,
+                  strokeWidth: 2.5,
+                ),
               ),
             )
           : Column(
@@ -888,12 +1215,15 @@ class _DailyNotificationSettingsCardState
                     Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: const Color.fromARGB(108, 233, 228, 255),
+                        gradient: const LinearGradient(
+                          colors: [deepOrange, orange, lightOrange],
+                        ),
                         borderRadius: BorderRadius.circular(13),
                       ),
                       child: const Icon(
                         Icons.notifications_active_rounded,
-                        color: Color.fromARGB(101, 113, 85, 199),
+                        color: Colors.white,
+                        size: 21,
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -904,17 +1234,17 @@ class _DailyNotificationSettingsCardState
                           Text(
                             'Daily Notification Settings',
                             style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF332C55),
+                              fontSize: 15,
+                              fontWeight: FontWeight.w900,
+                              color: lightOrange,
                             ),
                           ),
-                          SizedBox(height: 3),
+                          SizedBox(height: 4),
                           Text(
-                            'A gentle reminder to celebrate your progress',
+                            'A reminder to celebrate your progress',
                             style: TextStyle(
-                              fontSize: 12,
-                              color: Color(0xFF655E80),
+                              fontSize: 11,
+                              color: Colors.white60,
                             ),
                           ),
                         ],
@@ -922,25 +1252,31 @@ class _DailyNotificationSettingsCardState
                     ),
                     Switch.adaptive(
                       value: _enabled,
+                      activeThumbColor: Colors.white,
+                      activeTrackColor: orange,
+                      inactiveThumbColor: Colors.white70,
+                      inactiveTrackColor: Colors.white24,
                       onChanged: _isSaving ? null : _toggleNotifications,
                     ),
                   ],
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 15),
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 12,
-                    vertical: 10,
+                    vertical: 11,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF7F5FF),
+                    color: const Color(0xFF17100B),
                     borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: const Color(0x775D2D11)),
                   ),
                   child: Row(
                     children: [
                       const Icon(
                         Icons.schedule_rounded,
-                        color: Color(0xFF7255C7),
+                        color: orange,
+                        size: 22,
                       ),
                       const SizedBox(width: 10),
                       Expanded(
@@ -950,17 +1286,26 @@ class _DailyNotificationSettingsCardState
                             const Text(
                               'Your preferred time',
                               style: TextStyle(
+                                color: Colors.white70,
                                 fontWeight: FontWeight.w600,
-                                fontSize: 13,
+                                fontSize: 12,
                               ),
                             ),
-                            const SizedBox(height: 2),
-                            Text(
-                              _formatTime(context),
-                              style: const TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFF7255C7),
+                            const SizedBox(height: 3),
+                            ShaderMask(
+                              blendMode: BlendMode.srcIn,
+                              shaderCallback: (bounds) {
+                                return const LinearGradient(
+                                  colors: [deepOrange, lightOrange],
+                                ).createShader(bounds);
+                              },
+                              child: Text(
+                                _formatTime(context),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 21,
+                                  fontWeight: FontWeight.w900,
+                                ),
                               ),
                             ),
                           ],
@@ -968,24 +1313,37 @@ class _DailyNotificationSettingsCardState
                       ),
                       OutlinedButton(
                         onPressed: _isSaving ? null : _chooseTime,
-                        child: const Text('Change'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: lightOrange,
+                          side: const BorderSide(color: orange),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        child: const Text(
+                          'Change',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 10),
-                Text(
-                  'Default: 5:45 PM, shortly after the 5:30 PM office finish. '
-                  'Choose any time that fits your routine.',
+                const SizedBox(height: 11),
+                const Text(
+                  'Default: 5:45 PM. Choose a time that fits your routine.',
                   style: TextStyle(
-                    color: textColor.withValues(alpha: 0.72),
-                    fontSize: 12,
+                    color: Colors.white54,
+                    fontSize: 11,
                     height: 1.4,
                   ),
                 ),
                 if (_isSaving) ...[
-                  const SizedBox(height: 10),
-                  const LinearProgressIndicator(),
+                  const SizedBox(height: 12),
+                  const LinearProgressIndicator(
+                    minHeight: 3,
+                    backgroundColor: Color(0xFF382010),
+                    valueColor: AlwaysStoppedAnimation<Color>(orange),
+                  ),
                 ],
               ],
             ),

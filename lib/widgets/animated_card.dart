@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 class AnimatedCard extends StatefulWidget {
@@ -32,12 +31,9 @@ class _AnimatedCardState extends State<AnimatedCard>
   void initState() {
     super.initState();
 
-    _controller = AnimationController(
-      vsync: this,
-      duration: widget.duration,
-    );
+    _controller = AnimationController(vsync: this, duration: widget.duration);
 
-    final curved = CurvedAnimation(
+    final curvedAnimation = CurvedAnimation(
       parent: _controller,
       curve: Curves.easeOutBack,
     );
@@ -45,31 +41,25 @@ class _AnimatedCardState extends State<AnimatedCard>
     _fade = Tween<double>(
       begin: 0,
       end: 1,
-    ).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: Curves.easeIn,
-      ),
-    );
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOut));
 
     _scale = Tween<double>(
       begin: widget.beginScale,
       end: 1,
-    ).animate(curved);
+    ).animate(curvedAnimation);
 
     _slide = Tween<Offset>(
       begin: Offset(0, widget.slideOffset / 100),
       end: Offset.zero,
-    ).animate(curved);
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
 
-    Future.delayed(
-      Duration(milliseconds: widget.delay),
-      () {
-        if (mounted && !_controller.isAnimating) {
-          _controller.forward();
-        }
-      },
-    );
+    Future.delayed(Duration(milliseconds: widget.delay), () {
+      if (!mounted) return;
+
+      if (!_controller.isAnimating && !_controller.isCompleted) {
+        _controller.forward();
+      }
+    });
   }
 
   @override
@@ -84,10 +74,7 @@ class _AnimatedCardState extends State<AnimatedCard>
       opacity: _fade,
       child: SlideTransition(
         position: _slide,
-        child: ScaleTransition(
-          scale: _scale,
-          child: widget.child,
-        ),
+        child: ScaleTransition(scale: _scale, child: widget.child),
       ),
     );
   }

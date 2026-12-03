@@ -5,17 +5,9 @@ import '../models/todo.dart';
 int daysLeft(DateTime date) {
   final now = DateTime.now();
 
-  final today = DateTime(
-    now.year,
-    now.month,
-    now.day,
-  );
+  final today = DateTime(now.year, now.month, now.day);
 
-  final target = DateTime(
-    date.year,
-    date.month,
-    date.day,
-  );
+  final target = DateTime(date.year, date.month, date.day);
 
   return target.difference(today).inDays;
 }
@@ -30,9 +22,7 @@ int priorityValue(Priority p) {
 }
 
 int subDone(Todo todo) {
-  return todo.subtasks
-      .where((s) => s.done)
-      .length;
+  return todo.subtasks.where((s) => s.done).length;
 }
 
 double taskProgress(Todo todo) {
@@ -40,8 +30,7 @@ double taskProgress(Todo todo) {
     return todo.done ? 1 : 0;
   }
 
-  return subDone(todo) /
-      todo.subtasks.length;
+  return subDone(todo) / todo.subtasks.length;
 }
 
 String progressText(Todo todo) {
@@ -85,18 +74,15 @@ String dueStatus(DateTime date) {
 }
 
 String priorityName(Priority p) {
-  return p.name[0].toUpperCase() +
-      p.name.substring(1);
+  return p.name[0].toUpperCase() + p.name.substring(1);
 }
 
 String categoryName(Category c) {
-  return c.name[0].toUpperCase() +
-      c.name.substring(1);
+  return c.name[0].toUpperCase() + c.name.substring(1);
 }
 
 String repeatName(Repeat r) {
-  return r.name[0].toUpperCase() +
-      r.name.substring(1);
+  return r.name[0].toUpperCase() + r.name.substring(1);
 }
 
 String filterName(Filter f) {
@@ -141,10 +127,10 @@ String sortName(SortType s) {
 
 Color priorityColor(Priority p) {
   return switch (p) {
-    Priority.high => Colors.red,
-    Priority.medium => Colors.orange,
-    Priority.low => Colors.green,
-    Priority.none => Colors.grey,
+    Priority.high => const Color(0xFFFF4500),
+    Priority.medium => const Color(0xFFFF6A00),
+    Priority.low => const Color(0xFFFFB347),
+    Priority.none => const Color(0xFF99918B),
   };
 }
 
@@ -156,7 +142,5 @@ String formatMinutes(int minutes) {
   final h = minutes ~/ 60;
   final m = minutes % 60;
 
-  return m == 0
-      ? '$h hr'
-      : '$h hr $m min';
+  return m == 0 ? '$h hr' : '$h hr $m min';
 }
