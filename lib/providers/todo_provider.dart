@@ -37,15 +37,11 @@ class TodoProvider extends ChangeNotifier {
   TodoProvider.forTesting({
     required this.userId,
     List<Todo> initialTodos = const [],
-    TodoRepository? repository,
-    PendingSyncStorage? pendingSyncStorage,
-    Duration reconnectBaseDelay = Duration.zero,
-    Duration retryBaseDelay = Duration.zero,
-  }) : _repository = repository,
-       _pendingSyncStorage = pendingSyncStorage,
-       _reconnectBaseDelay = reconnectBaseDelay,
-       _retryBaseDelay = retryBaseDelay,
-       _isLoading = false {
+    this._repository,
+    this._pendingSyncStorage,
+    this._reconnectBaseDelay = Duration.zero,
+    this._retryBaseDelay = Duration.zero,
+  }) : _isLoading = false {
     _todos.addAll(initialTodos.map(_copyTodo));
   }
 

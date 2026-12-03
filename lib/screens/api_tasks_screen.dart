@@ -1498,7 +1498,7 @@ class _TodoEditorDialogState extends State<_TodoEditorDialog> {
                 },
               ),
               DropdownButtonFormField<Category>(
-                value: selectedCategory,
+                initialValue: selectedCategory,
                 decoration: const InputDecoration(
                   labelText: 'Category',
                   border: OutlineInputBorder(),
