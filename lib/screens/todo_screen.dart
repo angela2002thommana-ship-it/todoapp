@@ -1,4 +1,12 @@
 import 'dart:math' as math;
+import 'dart:convert';
+import 'dart:typed_data';
+
+import '../ai_assistant/screens/assistant_screen.dart';
+
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'profile_screen.dart';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -9,17 +17,15 @@ import '../utils/todo_utils.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/task_card.dart';
 import '../widgets/task_form.dart';
-import '../widgets/video_background.dart';
 import '../widgets/animated_card.dart';
+import '../widgets/hover_lift.dart';
 import '../services/auth_service.dart';
 import 'calender_page.dart';
 import 'insights_page.dart';
 import 'api_tasks_screen.dart';
 
 class TodoScreen extends StatefulWidget {
-  final bool enableVideo;
-
-  const TodoScreen({super.key, this.enableVideo = false});
+  const TodoScreen({super.key});
 
   @override
   State<TodoScreen> createState() => _TodoScreenState();
@@ -34,7 +40,36 @@ class _TodoScreenState extends State<TodoScreen> {
   Filter filter = Filter.all;
   SortType sortType = SortType.smart;
   Category? categoryFilter;
+  late final TodoProvider _todoProvider;
+  late final VoidCallback _todoListener;
+  static const String _photoKey = 'profile_photo_base64';
 
+  Uint8List? _profilePhotoBytes;
+
+  Future<void> _loadProfilePhoto() async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      final encodedPhoto = preferences.getString(_photoKey);
+
+      if (!mounted) return;
+
+      setState(() {
+        _profilePhotoBytes = encodedPhoto != null && encodedPhoto.isNotEmpty
+            ? base64Decode(encodedPhoto)
+            : null;
+      });
+    } catch (_) {
+      if (!mounted) return;
+
+      setState(() {
+        _profilePhotoBytes = null;
+      });
+    }
+  }
+
+  int? _lastCompletedCount;
+  bool _completionCountInitialized = false;
+  OverlayEntry? _celebrationEntry;
   List<Color> get taskColors => const [
     Color(0xFFFF6A00),
     Color(0xFFFF8C00),
@@ -42,20 +77,89 @@ class _TodoScreenState extends State<TodoScreen> {
     Color(0xFFFFB74D),
     Color(0xFFFF5722),
   ];
+  void _showCompletionCelebration() {
+    if (!mounted || _celebrationEntry != null) return;
+
+    late final OverlayEntry entry;
+
+    entry = OverlayEntry(
+      builder: (context) {
+        return _CompletionCelebration(
+          onFinished: () {
+            if (_celebrationEntry == entry) {
+              entry.remove();
+              entry.dispose();
+              _celebrationEntry = null;
+            }
+          },
+        );
+      },
+    );
+
+    _celebrationEntry = entry;
+    Overlay.of(context).insert(entry);
+  }
+
+  Widget _gradientIcon(IconData icon, {double size = 22}) {
+    return ShaderMask(
+      blendMode: BlendMode.srcIn,
+      shaderCallback: (bounds) {
+        return const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color(0xFFFF4500),
+            Color(0xFFFF6A00),
+            Color(0xFFFFA726),
+            Color(0xFFFFB347),
+          ],
+        ).createShader(bounds);
+      },
+      child: Icon(icon, size: size, color: Colors.white),
+    );
+  }
 
   @override
   void initState() {
     super.initState();
+    _loadProfilePhoto();
 
     search.addListener(() {
       setState(() {
         query = search.text.toLowerCase();
       });
     });
+
+    _todoProvider = context.read<TodoProvider>();
+
+    _todoListener = () {
+      if (!mounted || _todoProvider.isLoading) return;
+
+      final currentCount = _todoProvider.completed;
+
+      if (!_completionCountInitialized) {
+        _lastCompletedCount = currentCount;
+        _completionCountInitialized = true;
+        return;
+      }
+
+      if (currentCount > (_lastCompletedCount ?? currentCount)) {
+        _showCompletionCelebration();
+      }
+
+      _lastCompletedCount = currentCount;
+    };
+
+    _todoProvider.addListener(_todoListener);
   }
 
   @override
   void dispose() {
+    _todoProvider.removeListener(_todoListener);
+
+    _celebrationEntry?.remove();
+    _celebrationEntry?.dispose();
+
     search.dispose();
     super.dispose();
   }
@@ -274,7 +378,6 @@ class _TodoScreenState extends State<TodoScreen> {
           pickDate: pickDate,
           dateText: dateText,
           daysLeft: daysLeft,
-          enableVideo: false,
           onSave: (data, editing) {
             final provider = context.read<TodoProvider>();
 
@@ -307,6 +410,20 @@ class _TodoScreenState extends State<TodoScreen> {
     await todoProvider.loadTodos();
   }
 
+  void openAssistant() {
+    final todoProvider = context.read<TodoProvider>();
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ChangeNotifierProvider.value(
+          value: todoProvider,
+          child: const AssistantScreen(),
+        ),
+      ),
+    );
+  }
+
   void openCalendar() {
     Navigator.push(
       context,
@@ -331,22 +448,23 @@ class _TodoScreenState extends State<TodoScreen> {
     );
   }
 
-  int taskColumns(double width) {
-    if (width < 500) return 2;
-    if (width < 800) return 3;
-    if (width < 1200) return 4;
-    return 5;
-  }
-
   double contentGap(double width) {
     if (width < 500) return 8;
     if (width < 900) return 10;
     return 12;
   }
 
+  int taskColumns(double width) {
+    if (width < 600) return 1;
+    if (width < 900) return 2;
+    if (width < 1200) return 3;
+    if (width < 1400) return 4;
+    return 5;
+  }
+
   double taskCardHeight(double width) {
-    if (width < 500) return 260;
-    if (width < 800) return 270;
+    if (width < 600) return 270;
+    if (width < 900) return 275;
     if (width < 1200) return 280;
     return 290;
   }
@@ -360,7 +478,7 @@ class _TodoScreenState extends State<TodoScreen> {
 
     if (provider.isLoading) {
       return const Scaffold(
-        backgroundColor: Color(0xFF000000),
+        backgroundColor: Color(0xFF120B08),
         body: Center(
           child: CircularProgressIndicator(color: Color(0xFFFF8C00)),
         ),
@@ -368,7 +486,7 @@ class _TodoScreenState extends State<TodoScreen> {
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
+      backgroundColor: const Color(0xFF120B08),
       body: SafeArea(
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
@@ -377,7 +495,9 @@ class _TodoScreenState extends State<TodoScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _header(width),
-              const SizedBox(height: 4),
+              const SizedBox(height: 12),
+              _welcomeBanner(width),
+              const SizedBox(height: 12),
               _stats(width),
               const SizedBox(height: 12),
               _searchRow(width),
@@ -390,188 +510,533 @@ class _TodoScreenState extends State<TodoScreen> {
           ),
         ),
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => openTask(),
-        backgroundColor: const Color(0xFFFF8C00),
-        foregroundColor: Colors.black,
-        child: const Icon(Icons.add),
+
+      floatingActionButton: HoverLift(
+        lift: 5,
+        scale: 1.05,
+        glowBlur: 22,
+        glowSpread: 1,
+        child: Container(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: const LinearGradient(
+              colors: [Color(0xFFFFB347), Color(0xFFFF8C00), Color(0xFFE66A00)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFFFF8C00).withValues(alpha: 0.40),
+                blurRadius: 20,
+                spreadRadius: 1,
+                offset: const Offset(0, 5),
+              ),
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.45),
+                blurRadius: 8,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: FloatingActionButton(
+            onPressed: () => openTask(),
+            elevation: 0,
+            highlightElevation: 0,
+            backgroundColor: Colors.transparent,
+            foregroundColor: Colors.black,
+            shape: const CircleBorder(),
+            child: const Icon(Icons.add_rounded, size: 32, weight: 700),
+          ),
+        ),
+      ),
+    );
+  }
+
+  String get _greeting {
+    final hour = DateTime.now().hour;
+
+    if (hour >= 5 && hour < 12) {
+      return 'Good Morning';
+    } else if (hour >= 12 && hour < 17) {
+      return 'Good Afternoon';
+    } else if (hour >= 17 && hour < 21) {
+      return 'Good Evening';
+    } else {
+      return 'Good Night';
+    }
+  }
+
+  String get _userName {
+    final user = AuthService.instance.currentUser;
+
+    final displayName = user?.displayName?.trim();
+
+    if (displayName != null && displayName.isNotEmpty) {
+      return displayName;
+    }
+
+    final email = user?.email;
+
+    if (email != null && email.contains('@')) {
+      final name = email.split('@').first.replaceAll(RegExp(r'[._-]+'), ' ');
+
+      return name
+          .split(' ')
+          .where((part) => part.isNotEmpty)
+          .map((part) => '${part[0].toUpperCase()}${part.substring(1)}')
+          .join(' ');
+    }
+
+    return 'there';
+  }
+
+  Widget _welcomeBanner(double width) {
+    final isMobile = width < 500;
+
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.symmetric(
+        horizontal: isMobile ? 16 : 22,
+        vertical: isMobile ? 15 : 19,
+      ),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF382216), Color(0xFF21140F), Color(0xFF170D09)],
+        ),
+        borderRadius: BorderRadius.circular(17),
+        border: Border.all(
+          color: const Color(0xFFE6A15A).withValues(alpha: 0.38),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFFC96828).withValues(alpha: 0.12),
+            blurRadius: 18,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _greeting,
+                  style: TextStyle(
+                    color: const Color(0xFFE6A15A),
+                    fontSize: isMobile ? 12 : 14,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.1,
+                  ),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  'Welcome, $_userName!',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: const Color(0xFFF5E6D3),
+                    fontSize: isMobile ? 21 : 27,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: -0.5,
+                  ),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  'Every small step brings you closer to your goals.',
+                  maxLines: 2,
+                  style: TextStyle(
+                    color: const Color(0xFFB9A28E),
+                    fontSize: isMobile ? 10 : 12,
+                    height: 1.4,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Container(
+            width: isMobile ? 47 : 58,
+            height: isMobile ? 47 : 58,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFFE6A15A), Color(0xFFC96828)],
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFFC96828).withValues(alpha: 0.3),
+                  blurRadius: 15,
+                ),
+              ],
+            ),
+            child: Icon(
+              DateTime.now().hour >= 5 && DateTime.now().hour < 12
+                  ? Icons.wb_sunny_rounded
+                  : DateTime.now().hour >= 12 && DateTime.now().hour < 17
+                  ? Icons.wb_sunny_outlined
+                  : DateTime.now().hour >= 17 && DateTime.now().hour < 21
+                  ? Icons.wb_twilight_rounded
+                  : Icons.nightlight_round,
+              color: const Color(0xFF21140F),
+              size: isMobile ? 25 : 31,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _accountAvatar() {
+    return Container(
+      width: 34,
+      height: 34,
+      padding: const EdgeInsets.all(2),
+      decoration: const BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: LinearGradient(
+          colors: [Color(0xFFFF4500), Color(0xFFFF6A00), Color(0xFFFFB347)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+      ),
+      child: ClipOval(
+        child: _profilePhotoBytes != null
+            ? Image.memory(
+                _profilePhotoBytes!,
+                width: 30,
+                height: 30,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) =>
+                    _gradientIcon(Icons.account_circle_outlined, size: 25),
+              )
+            : Container(
+                color: const Color(0xFF15100C),
+                alignment: Alignment.center,
+                child: _gradientIcon(Icons.account_circle_outlined, size: 25),
+              ),
       ),
     );
   }
 
   Widget _header(double width) {
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.symmetric(
-        horizontal: width < 500 ? 12 : 18,
-        vertical: width < 500 ? 6 : 10,
-      ),
-      decoration: BoxDecoration(
-        color: Colors.black,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFFF8C00), width: 1.5),
-        boxShadow: const [
-          BoxShadow(color: Color(0x33FF6A00), blurRadius: 16, spreadRadius: 1),
-        ],
-      ),
-      child: Column(
-        children: [
-          SizedBox(
-            width: double.infinity,
-            child: ShaderMask(
-              blendMode: BlendMode.srcIn,
-              shaderCallback: (bounds) => const LinearGradient(
-                begin: Alignment.centerLeft,
-                end: Alignment.centerRight,
-                colors: [
-                  Color(0xFFFF4500),
-                  Color(0xFFFF6A00),
-                  Color(0xFFFFA726),
-                  Color(0xFFFFB347),
-                ],
-              ).createShader(bounds),
-              child: Text(
-                'My Todo List',
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: width < 500 ? 24 : 28,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.2,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              _headerAction(Icons.tune, 'Filter', showFilters),
-              _headerAction(Icons.calendar_month, 'Calendar', openCalendar),
-              _headerAction(Icons.insights, 'Insights', openInsights),
-              PopupMenuButton<String>(
-                tooltip: 'Account',
-                color: const Color(0xFF15100C),
-                icon: const Icon(
-                  Icons.account_circle,
-                  color: Color(0xFFFF8C00),
-                  size: 26,
-                ),
-                onSelected: (value) {
-                  if (value == 'api_tasks') {
-                    openApiTasks();
-                  } else if (value == 'sign_out') {
-                    _confirmSignOut();
-                  }
-                },
-                itemBuilder: (context) => [
-                  PopupMenuItem<String>(
-                    enabled: false,
-                    child: Text(
-                      AuthService.instance.currentUser?.email ?? 'Your Account',
-                      style: const TextStyle(
-                        color: Color(0xFFFFB347),
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                  const PopupMenuDivider(),
-                  const PopupMenuItem<String>(
-                    value: 'api_tasks',
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.cloud_download_outlined,
-                          color: Color(0xFFFFA726),
-                        ),
-                        SizedBox(width: 10),
-                        Text(
-                          'API Tasks',
-                          style: TextStyle(color: Color(0xFFFFB347)),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const PopupMenuItem<String>(
-                    value: 'sign_out',
-                    child: Row(
-                      children: [
-                        Icon(Icons.logout, color: Color(0xFFFF5722)),
-                        SizedBox(width: 10),
-                        Text(
-                          'Sign Out',
-                          style: TextStyle(color: Color(0xFFFF5722)),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _headerAction(IconData icon, String tooltip, VoidCallback onPressed) {
-    return IconButton(
-      onPressed: onPressed,
-      tooltip: tooltip,
-      icon: Icon(icon),
-      color: const Color(0xFFFF8C00),
-      iconSize: 25,
-    );
-  }
-
-  Widget _statTile(String label, String value, IconData icon) {
-    const gradient = LinearGradient(
-      colors: [Color(0xFFFF4500), Color(0xFFFF8C00), Color(0xFFFFB347)],
+    final isMobile = width < 500;
+    final navigationActions = Row(
+      mainAxisAlignment: isMobile
+          ? MainAxisAlignment.spaceEvenly
+          : MainAxisAlignment.start,
+      mainAxisSize: isMobile ? MainAxisSize.max : MainAxisSize.min,
+      children: [
+        _headerAction(
+          Icons.tune_rounded,
+          'Filter',
+          showFilters,
+          showLabel: isMobile,
+        ),
+        _headerAction(
+          Icons.calendar_month_rounded,
+          'Calendar',
+          openCalendar,
+          showLabel: isMobile,
+        ),
+        _headerAction(
+          Icons.insights_rounded,
+          'Insights',
+          openInsights,
+          showLabel: isMobile,
+        ),
+        _headerAction(
+          Icons.smart_toy_rounded,
+          'AI Assistant',
+          openAssistant,
+          showLabel: isMobile,
+        ),
+      ],
     );
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
-      decoration: BoxDecoration(
-        color: Colors.black,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFFF8C00), width: 1.1),
-        boxShadow: const [BoxShadow(color: Color(0x22FF6A00), blurRadius: 10)],
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          ShaderMask(
-            blendMode: BlendMode.srcIn,
-            shaderCallback: (bounds) {
-              return gradient.createShader(bounds);
-            },
-            child: Icon(icon, size: 21, color: Colors.white),
-          ),
-          const SizedBox(height: 5),
-          ShaderMask(
-            blendMode: BlendMode.srcIn,
-            shaderCallback: (bounds) {
-              return gradient.createShader(bounds);
-            },
+    final accountButton = HoverLift(
+      lift: 4,
+      scale: 1.08,
+      glowBlur: 12,
+      child: PopupMenuButton<String>(
+        tooltip: 'Account',
+        padding: EdgeInsets.zero,
+        constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+        color: const Color(0xFF15100C),
+        icon: _accountAvatar(),
+        onSelected: (value) {
+          if (value == 'profile') {
+            openProfile();
+          } else if (value == 'api_tasks') {
+            openApiTasks();
+          } else if (value == 'sign_out') {
+            _confirmSignOut();
+          }
+        },
+        itemBuilder: (context) => [
+          PopupMenuItem<String>(
+            enabled: false,
             child: Text(
-              value,
-              maxLines: 1,
+              AuthService.instance.currentUser?.email ?? 'Your Account',
               style: const TextStyle(
-                color: Colors.white,
-                fontSize: 17,
+                color: Color(0xFFFFB347),
                 fontWeight: FontWeight.bold,
               ),
             ),
           ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: Color(0xFFFFA726), fontSize: 10),
+          const PopupMenuDivider(),
+          const PopupMenuItem<String>(
+            value: 'profile',
+            child: Row(
+              children: [
+                Icon(Icons.person_outline_rounded, color: Color(0xFFFFB347)),
+                SizedBox(width: 10),
+                Text('My Profile', style: TextStyle(color: Color(0xFFFFB347))),
+              ],
+            ),
+          ),
+          const PopupMenuItem<String>(
+            value: 'api_tasks',
+            child: Row(
+              children: [
+                Icon(Icons.cloud_download_outlined, color: Color(0xFFFFA726)),
+                SizedBox(width: 10),
+                Text('API Tasks', style: TextStyle(color: Color(0xFFFFB347))),
+              ],
+            ),
+          ),
+          const PopupMenuItem<String>(
+            value: 'sign_out',
+            child: Row(
+              children: [
+                Icon(Icons.logout, color: Color(0xFFFF5722)),
+                SizedBox(width: 10),
+                Text('Sign Out', style: TextStyle(color: Color(0xFFFF5722))),
+              ],
+            ),
           ),
         ],
+      ),
+    );
+
+    final logo = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: isMobile ? 34 : 40,
+          height: isMobile ? 34 : 40,
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFFFF4500), Color(0xFFFFA726)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(11),
+            boxShadow: const [
+              BoxShadow(color: Color(0x55FF6A00), blurRadius: 10),
+            ],
+          ),
+          child: Icon(
+            Icons.check_rounded,
+            color: Colors.black,
+            size: isMobile ? 25 : 30,
+            weight: 3.5,
+          ),
+        ),
+        const SizedBox(width: 10),
+        Flexible(
+          child: ShaderMask(
+            blendMode: BlendMode.srcIn,
+            shaderCallback: (bounds) => const LinearGradient(
+              colors: [
+                Color(0xFFFF4500),
+                Color(0xFFFF6A00),
+                Color(0xFFFFA726),
+                Color(0xFFFFB347),
+              ],
+            ).createShader(bounds),
+            child: Text(
+              'My Todo List',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: isMobile ? 17 : 22,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.3,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.symmetric(
+        horizontal: isMobile ? 12 : 18,
+        vertical: isMobile ? 10 : 9,
+      ),
+      decoration: BoxDecoration(
+        color: const Color(0xFF080808),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFF713000), width: 0.8),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x1AFF6A00),
+            blurRadius: 14,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      child: isMobile
+          ? Column(
+              children: [
+                Row(
+                  children: [
+                    Expanded(child: logo),
+                    accountButton,
+                  ],
+                ),
+                const SizedBox(height: 8),
+                navigationActions,
+              ],
+            )
+          : Row(
+              children: [
+                Expanded(child: logo),
+                const SizedBox(width: 12),
+                navigationActions,
+                const SizedBox(width: 8),
+                accountButton,
+              ],
+            ),
+    );
+  }
+
+  Widget _headerAction(
+    IconData icon,
+    String tooltip,
+    VoidCallback onPressed, {
+    bool showLabel = false,
+  }) {
+    return HoverLift(
+      lift: 4,
+      scale: 1.08,
+      glowBlur: 12,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            onPressed: onPressed,
+            tooltip: tooltip,
+            visualDensity: VisualDensity.compact,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+            icon: _gradientIcon(icon, size: 21),
+          ),
+          if (showLabel)
+            Text(
+              tooltip,
+              style: const TextStyle(
+                color: Color(0xFFFFB347),
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _statTile(String label, String value, IconData icon) {
+    const foreground = Color(0xFF241006);
+
+    return HoverLift(
+      lift: 5,
+      scale: 1.025,
+      glowBlur: 14,
+      glowSpread: 1,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Color(0xFFFF4D00),
+              Color(0xFFFF7900),
+              Color(0xFFFF9A26),
+              Color(0xFFFFC078),
+            ],
+          ),
+          borderRadius: BorderRadius.circular(11),
+          border: Border.all(color: const Color(0xFFFFD8A8), width: 0.8),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(10),
+          child: Stack(
+            children: [
+              Positioned(
+                top: -25,
+                right: -18,
+                child: Container(
+                  width: 45,
+                  height: 45,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white.withValues(alpha: 0.13),
+                  ),
+                ),
+              ),
+              Positioned.fill(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 1,
+                    vertical: 2,
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(icon, size: 14, color: foreground),
+                      const SizedBox(height: 1),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          value,
+                          maxLines: 1,
+                          style: const TextStyle(
+                            color: foreground,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          style: const TextStyle(
+                            color: foreground,
+                            fontSize: 8,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -585,14 +1050,20 @@ class _TodoScreenState extends State<TodoScreen> {
       ('Pinned', '$pinned', Icons.push_pin_outlined),
     ];
 
+    final statColumns = width < 500
+        ? 5
+        : width < 900
+        ? 3
+        : 5;
+
     return GridView(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 5,
-        crossAxisSpacing: width < 500 ? 5 : 8,
-        mainAxisSpacing: width < 500 ? 5 : 8,
-        mainAxisExtent: width < 500 ? 88 : 90,
+        crossAxisCount: statColumns,
+        crossAxisSpacing: width < 500 ? 8 : 10,
+        mainAxisSpacing: 8,
+        mainAxisExtent: width < 500 ? 68 : 72,
       ),
       children: [
         for (var i = 0; i < items.length; i++)
@@ -608,39 +1079,66 @@ class _TodoScreenState extends State<TodoScreen> {
   }
 
   Widget _searchRow(double width) {
+    final isMobile = width < 500;
+
     const orangeGradient = LinearGradient(
-      colors: [Color(0xFFFF4500), Color(0xFFFFB347)],
+      colors: [Color(0xFFFF4500), Color(0xFFFF6A00), Color(0xFFFFB347)],
     );
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.black,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFFF8C00), width: 1.2),
+        color: const Color(0xFF090909),
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: const Color(0xFF713000), width: 1),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x1AFF6A00),
+            blurRadius: 12,
+            offset: Offset(0, 3),
+          ),
+        ],
       ),
       child: TextField(
         controller: search,
-        style: const TextStyle(color: Color(0xFFFFB347)),
+        style: TextStyle(
+          color: const Color(0xFFFFD29A),
+          fontSize: isMobile ? 13 : 14,
+          fontWeight: FontWeight.w500,
+        ),
         cursorColor: const Color(0xFFFF8C00),
         decoration: InputDecoration(
-          hintText: 'Search Tasks',
-          hintStyle: const TextStyle(color: Color(0xFFFFA726)),
-          prefixIcon: ShaderMask(
-            blendMode: BlendMode.srcIn,
-            shaderCallback: (bounds) {
-              return orangeGradient.createShader(bounds);
-            },
-            child: const Icon(Icons.search, color: Colors.white, size: 27),
+          hintText: 'Search your tasks...',
+          hintStyle: TextStyle(
+            color: Colors.white38,
+            fontSize: isMobile ? 12 : 13,
+          ),
+          prefixIcon: Padding(
+            padding: const EdgeInsets.all(12),
+            child: ShaderMask(
+              blendMode: BlendMode.srcIn,
+              shaderCallback: (bounds) => orangeGradient.createShader(bounds),
+              child: const Icon(
+                Icons.search_rounded,
+                color: Colors.white,
+                size: 23,
+              ),
+            ),
           ),
           suffixIcon: search.text.isNotEmpty
               ? IconButton(
                   tooltip: 'Clear Search',
-                  icon: const Icon(Icons.close, color: Color(0xFFFF8C00)),
-                  onPressed: search.clear,
+                  onPressed: () {
+                    search.clear();
+                  },
+                  icon: const Icon(
+                    Icons.close_rounded,
+                    color: Color(0xFFFFA726),
+                    size: 19,
+                  ),
                 )
               : null,
           border: InputBorder.none,
-          contentPadding: const EdgeInsets.symmetric(vertical: 15),
+          contentPadding: EdgeInsets.symmetric(vertical: isMobile ? 13 : 16),
         ),
       ),
     );
@@ -648,55 +1146,111 @@ class _TodoScreenState extends State<TodoScreen> {
 
   Widget _progress(double width) {
     final percentage = progress.clamp(0.0, 1.0).toDouble();
+    final isMobile = width < 500;
+
+    const orangeGradient = LinearGradient(
+      colors: [Color(0xFFFF4500), Color(0xFFFF6A00), Color(0xFFFFB347)],
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+    );
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
+      padding: EdgeInsets.symmetric(
+        vertical: isMobile ? 14 : 18,
+        horizontal: isMobile ? 12 : 18,
+      ),
       decoration: BoxDecoration(
-        color: Colors.black,
+        color: const Color(0xFF090909),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFFF8C00), width: 1.2),
-        boxShadow: const [BoxShadow(color: Color(0x22FF6A00), blurRadius: 14)],
+        border: Border.all(color: const Color(0xFF713000), width: 1),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x22FF6A00),
+            blurRadius: 16,
+            offset: Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         children: [
-          ShaderMask(
-            blendMode: BlendMode.srcIn,
-            shaderCallback: (bounds) {
-              return const LinearGradient(
-                colors: [Color(0xFFFF4500), Color(0xFFFFB347)],
-              ).createShader(bounds);
-            },
-            child: const Text(
-              'YOUR DAILY PROGRESS',
-              style: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-                letterSpacing: 2,
-                fontSize: 12,
+          Row(
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  gradient: orangeGradient,
+                  borderRadius: BorderRadius.circular(9),
+                  boxShadow: const [
+                    BoxShadow(color: Color(0x44FF6A00), blurRadius: 9),
+                  ],
+                ),
+                child: const Icon(
+                  Icons.bolt_rounded,
+                  color: Colors.black,
+                  size: 21,
+                ),
               ),
-            ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: ShaderMask(
+                  blendMode: BlendMode.srcIn,
+                  shaderCallback: (bounds) =>
+                      orangeGradient.createShader(bounds),
+                  child: Text(
+                    'DAILY PROGRESS',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1.5,
+                      fontSize: isMobile ? 11 : 13,
+                    ),
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF211208),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: const Color(0xFF713000)),
+                ),
+                child: const Text(
+                  'TODAY',
+                  style: TextStyle(
+                    color: Color(0xFFFFB347),
+                    fontSize: 9,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 1,
+                  ),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
           SizedBox(
-            height: 95,
-            width: 190,
+            height: isMobile ? 100 : 115,
+            width: isMobile ? 200 : 220,
             child: CustomPaint(
               painter: _SpeedometerPainter(progress: percentage),
               child: Center(
                 child: Padding(
-                  padding: const EdgeInsets.only(top: 28),
+                  padding: const EdgeInsets.only(top: 30),
                   child: ShaderMask(
                     blendMode: BlendMode.srcIn,
-                    shaderCallback: (bounds) => const LinearGradient(
-                      colors: [Color(0xFFFF4500), Color(0xFFFFB347)],
-                    ).createShader(bounds),
+                    shaderCallback: (bounds) =>
+                        orangeGradient.createShader(bounds),
                     child: Text(
                       '${(percentage * 100).round()}%',
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: Colors.white,
-                        fontSize: 25,
-                        fontWeight: FontWeight.w800,
+                        fontSize: isMobile ? 27 : 31,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 0.5,
                       ),
                     ),
                   ),
@@ -704,12 +1258,26 @@ class _TodoScreenState extends State<TodoScreen> {
               ),
             ),
           ),
+          const SizedBox(height: 4),
           const Text(
             'TASKS COMPLETED',
             style: TextStyle(
-              color: Color(0xFFFFA726),
+              color: Color(0xFFFFB347),
               fontSize: 10,
-              letterSpacing: 1.8,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 2,
+            ),
+          ),
+          const SizedBox(height: 12),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: LinearProgressIndicator(
+              value: percentage,
+              minHeight: 5,
+              backgroundColor: const Color(0xFF292019),
+              valueColor: const AlwaysStoppedAnimation<Color>(
+                Color(0xFFFF8C00),
+              ),
             ),
           ),
         ],
@@ -790,106 +1358,106 @@ class _TodoScreenState extends State<TodoScreen> {
 
         return ClipRRect(
           borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
-          child: SizedBox(
+          child: Container(
             height: height * 0.85,
-            child: VideoBackground(
-              overlayColor: Colors.transparent,
-              enableVideo: false,
-              child: SafeArea(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 42,
-                        height: 5,
-                        decoration: BoxDecoration(
-                          color: Colors.transparent,
-                          borderRadius: BorderRadius.circular(10),
+            decoration: const BoxDecoration(
+              color: Color(0xFF120B08),
+              borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+            ),
+            child: SafeArea(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 42,
+                      height: 5,
+                      decoration: BoxDecoration(
+                        color: Colors.transparent,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    sectionTitle('Filter'),
+                    GridView.count(
+                      crossAxisCount: columns,
+                      crossAxisSpacing: 8,
+                      mainAxisSpacing: 8,
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      children: Filter.values.map((value) {
+                        return optionCard(
+                          filterName(value),
+                          filterIcon(value),
+                          filter == value,
+                          () {
+                            setState(() {
+                              filter = value;
+                            });
+                            Navigator.pop(sheet);
+                          },
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 14),
+                    sectionTitle('Sort'),
+                    GridView.count(
+                      crossAxisCount: columns,
+                      crossAxisSpacing: 8,
+                      mainAxisSpacing: 8,
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      children: SortType.values.map((value) {
+                        return optionCard(
+                          sortName(value),
+                          Icons.sort,
+                          sortType == value,
+                          () {
+                            setState(() {
+                              sortType = value;
+                            });
+                            Navigator.pop(sheet);
+                          },
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 14),
+                    sectionTitle('Category'),
+                    GridView.count(
+                      crossAxisCount: columns,
+                      crossAxisSpacing: 8,
+                      mainAxisSpacing: 8,
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      children: [
+                        optionCard(
+                          'All',
+                          Icons.apps,
+                          categoryFilter == null,
+                          () {
+                            setState(() {
+                              categoryFilter = null;
+                            });
+                            Navigator.pop(sheet);
+                          },
                         ),
-                      ),
-                      const SizedBox(height: 16),
-                      sectionTitle('Filter'),
-                      GridView.count(
-                        crossAxisCount: columns,
-                        crossAxisSpacing: 8,
-                        mainAxisSpacing: 8,
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        children: Filter.values.map((value) {
+                        ...Category.values.map((value) {
                           return optionCard(
-                            filterName(value),
-                            filterIcon(value),
-                            filter == value,
+                            categoryName(value),
+                            Icons.category,
+                            categoryFilter == value,
                             () {
                               setState(() {
-                                filter = value;
+                                categoryFilter = value;
                               });
                               Navigator.pop(sheet);
                             },
                           );
-                        }).toList(),
-                      ),
-                      const SizedBox(height: 14),
-                      sectionTitle('Sort'),
-                      GridView.count(
-                        crossAxisCount: columns,
-                        crossAxisSpacing: 8,
-                        mainAxisSpacing: 8,
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        children: SortType.values.map((value) {
-                          return optionCard(
-                            sortName(value),
-                            Icons.sort,
-                            sortType == value,
-                            () {
-                              setState(() {
-                                sortType = value;
-                              });
-                              Navigator.pop(sheet);
-                            },
-                          );
-                        }).toList(),
-                      ),
-                      const SizedBox(height: 14),
-                      sectionTitle('Category'),
-                      GridView.count(
-                        crossAxisCount: columns,
-                        crossAxisSpacing: 8,
-                        mainAxisSpacing: 8,
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        children: [
-                          optionCard(
-                            'All',
-                            Icons.apps,
-                            categoryFilter == null,
-                            () {
-                              setState(() {
-                                categoryFilter = null;
-                              });
-                              Navigator.pop(sheet);
-                            },
-                          ),
-                          ...Category.values.map((value) {
-                            return optionCard(
-                              categoryName(value),
-                              Icons.category,
-                              categoryFilter == value,
-                              () {
-                                setState(() {
-                                  categoryFilter = value;
-                                });
-                                Navigator.pop(sheet);
-                              },
-                            );
-                          }),
-                        ],
-                      ),
-                    ],
-                  ),
+                        }),
+                      ],
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -916,7 +1484,6 @@ class _TodoScreenState extends State<TodoScreen> {
         return TaskDetailsSheet(
           todo: todo,
           columns: columns,
-          enableVideo: false,
           status: todo.done ? 'Completed' : 'Pending',
           priority: priorityName(todo.priority),
           category: categoryName(todo.category),
@@ -939,6 +1506,196 @@ class _TodoScreenState extends State<TodoScreen> {
       },
     );
   }
+
+  Future<void> openProfile() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const ProfileScreen()),
+    );
+
+    if (!mounted) return;
+
+    await _loadProfilePhoto();
+  }
+}
+
+class _CompletionCelebration extends StatefulWidget {
+  final VoidCallback onFinished;
+
+  const _CompletionCelebration({required this.onFinished});
+
+  @override
+  State<_CompletionCelebration> createState() => _CompletionCelebrationState();
+}
+
+class _CompletionCelebrationState extends State<_CompletionCelebration>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2400),
+    );
+
+    _controller.addStatusListener((status) {
+      if (status == AnimationStatus.completed) {
+        widget.onFinished();
+      }
+    });
+
+    _controller.forward();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: Material(
+        color: Colors.transparent,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: CustomPaint(painter: _ConfettiPainter(_controller)),
+            ),
+            Center(
+              child: AnimatedBuilder(
+                animation: _controller,
+                builder: (context, child) {
+                  final progress = _controller.value;
+                  final scale = Curves.elasticOut.transform(
+                    (progress * 2.5).clamp(0.0, 1.0).toDouble(),
+                  );
+                  return Opacity(
+                    opacity: (1 - progress * 0.45).clamp(0.0, 1.0).toDouble(),
+                    child: Transform.scale(scale: scale, child: child),
+                  );
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 25,
+                    vertical: 20,
+                  ),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [
+                        Color(0xFF382216),
+                        Color(0xFF21140F),
+                        Color(0xFF170D09),
+                      ],
+                    ),
+                    borderRadius: BorderRadius.circular(22),
+                    border: Border.all(
+                      color: const Color(0xFFE6A15A),
+                      width: 1.3,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFFC96828).withValues(alpha: 0.35),
+                        blurRadius: 30,
+                        spreadRadius: 3,
+                      ),
+                    ],
+                  ),
+                  child: const Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.celebration_rounded,
+                        color: Color(0xFFE6A15A),
+                        size: 43,
+                      ),
+                      SizedBox(height: 10),
+                      Text(
+                        'Task Completed!',
+                        style: TextStyle(
+                          color: Color(0xFFF5E6D3),
+                          fontSize: 19,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      SizedBox(height: 5),
+                      Text(
+                        'Another goal achieved.',
+                        style: TextStyle(
+                          color: Color(0xFFB9A28E),
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ConfettiPainter extends CustomPainter {
+  final Animation<double> animation;
+
+  _ConfettiPainter(this.animation) : super(repaint: animation);
+
+  static const List<Color> _colors = [
+    Color(0xFFC96828),
+    Color(0xFFE6A15A),
+    Color(0xFFF5E6D3),
+    Color(0xFFFFB347),
+    Color(0xFFB87333),
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final random = math.Random(18);
+    final progress = animation.value;
+
+    for (int i = 0; i < 85; i++) {
+      final startX = random.nextDouble() * size.width;
+      final speed = 0.65 + random.nextDouble() * 0.7;
+      final phase = random.nextDouble() * math.pi * 2;
+      final particleSize = 3.0 + random.nextDouble() * 5;
+
+      final x = startX + math.sin(progress * 7 + phase) * 35;
+
+      final y = -30 + progress * (size.height + 60) * speed;
+
+      final opacity = (1 - progress * 0.65).clamp(0.0, 1.0).toDouble();
+      final paint = Paint()
+        ..color = _colors[i % _colors.length].withValues(alpha: opacity);
+
+      canvas.save();
+      canvas.translate(x, y);
+      canvas.rotate(progress * 8 + phase);
+
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(
+            center: Offset.zero,
+            width: particleSize,
+            height: particleSize * 1.8,
+          ),
+          const Radius.circular(2),
+        ),
+        paint,
+      );
+
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ConfettiPainter oldDelegate) => false;
 }
 
 class _SpeedometerPainter extends CustomPainter {
@@ -977,10 +1734,8 @@ class _SpeedometerPainter extends CustomPainter {
         colors: [_deepOrange, _orange, _lightOrange],
       ).createShader(rect);
 
-    // Draw the complete dark background track.
     canvas.drawArc(rect, startAngle, sweepAngle, false, trackPaint);
 
-    // Draw the orange gradient according to the actual progress.
     if (currentProgress > 0) {
       canvas.drawArc(
         rect,
@@ -991,8 +1746,6 @@ class _SpeedometerPainter extends CustomPainter {
       );
     }
 
-    // Draw 40 black graduation marks over the orange progress arc.
-    // Every fifth mark is longer and thicker.
     final center = rect.center;
     final radiusX = rect.width / 2;
     final radiusY = rect.height / 2;
@@ -1000,7 +1753,6 @@ class _SpeedometerPainter extends CustomPainter {
     for (int i = 0; i <= 40; i++) {
       final tickProgress = i / 40;
 
-      // Only show markings on the orange completed section.
       if (tickProgress > currentProgress) continue;
 
       final angle = startAngle + sweepAngle * tickProgress;
@@ -1039,7 +1791,6 @@ class _SpeedometerPainter extends CustomPainter {
 class TaskDetailsSheet extends StatelessWidget {
   final Todo todo;
   final int columns;
-  final bool enableVideo;
   final String status;
   final String priority;
   final String category;
@@ -1059,7 +1810,6 @@ class TaskDetailsSheet extends StatelessWidget {
     required this.priority,
     required this.category,
     required this.repeat,
-    this.enableVideo = true,
     required this.important,
     required this.pinned,
     required this.description,
@@ -1068,83 +1818,148 @@ class TaskDetailsSheet extends StatelessWidget {
     required this.onDelete,
   });
 
+  static const Color _surface = Color(0xFF21140F);
+  static const Color _amber = Color(0xFFE6A15A);
+  static const Color _orange = Color(0xFFC96828);
+  static const Color _text = Color(0xFFF5E6D3);
+  static const Color _muted = Color(0xFFB9A28E);
+
+  static const LinearGradient _accentGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFFA94E1D), Color(0xFFC96828), Color(0xFFE6A15A)],
+  );
+
   Widget infoCard(String title, String value) {
-    const gradients = [
-      [Color(0xFFFF4500), Color(0xFFFFB347)],
-      [Color(0xFFFF6A00), Color(0xFFFFA726)],
-      [Color(0xFFFF5722), Color(0xFFFFB74D)],
-      [Color(0xFFFF8C00), Color(0xFFFFCC80)],
-      [Color(0xFFE65100), Color(0xFFFFA726)],
-      [Color(0xFFFF7043), Color(0xFFFFB74D)],
-    ];
-
-    final index = switch (title) {
-      'Status' => 0,
-      'Priority' => 1,
-      'Category' => 2,
-      'Repeat' => 3,
-      'Important' => 4,
-      'Pinned' => 5,
-      'Completion Date' => 0,
-      _ => 0,
+    final icon = switch (title) {
+      'Status' => Icons.check_circle_outline_rounded,
+      'Priority' => Icons.flag_outlined,
+      'Category' => Icons.category_outlined,
+      'Repeat' => Icons.repeat_rounded,
+      'Important' => Icons.star_outline_rounded,
+      'Pinned' => Icons.push_pin_outlined,
+      'Completion Date' => Icons.calendar_month_outlined,
+      _ => Icons.info_outline_rounded,
     };
 
-    final delay = switch (title) {
-      'Status' => 0,
-      'Priority' => 70,
-      'Category' => 140,
-      'Repeat' => 210,
-      'Important' => 280,
-      'Pinned' => 350,
-      'Completion Date' => 420,
-      _ => 0,
-    };
-
-    return AnimatedCard(
-      delay: delay,
-      duration: const Duration(milliseconds: 500),
-      beginScale: 0.85,
-      slideOffset: 12,
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: Colors.black,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: gradients[index][0], width: 1.2),
-          boxShadow: const [
-            BoxShadow(
-              color: Colors.transparent,
-              blurRadius: 8,
-              offset: Offset(0, 3),
-            ),
-          ],
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF2C1A12), Color(0xFF1B100B)],
         ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: Color(0xFFFFA726),
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: _orange.withValues(alpha: 0.28)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.22),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(icon, color: _amber, size: 21),
+          const SizedBox(height: 9),
+          Text(
+            title.toUpperCase(),
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: _muted,
+              fontSize: 9,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1.1,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            value,
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: _text,
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget sectionTitle(String title, IconData icon) {
+    return Row(
+      children: [
+        Icon(icon, color: _amber, size: 17),
+        const SizedBox(width: 9),
+        Text(
+          title,
+          style: const TextStyle(
+            color: _text,
+            fontSize: 11,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 1.2,
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Container(height: 1, color: _orange.withValues(alpha: 0.25)),
+        ),
+      ],
+    );
+  }
+
+  Widget actionButton({
+    required String label,
+    required IconData icon,
+    required VoidCallback onPressed,
+    required List<Color> colors,
+  }) {
+    return Expanded(
+      child: HoverLift(
+        lift: 3,
+        scale: 1.015,
+        glowBlur: 14,
+        child: Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: colors,
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(13),
+            boxShadow: [
+              BoxShadow(
+                color: colors.first.withValues(alpha: 0.22),
+                blurRadius: 13,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: ElevatedButton.icon(
+            onPressed: onPressed,
+            icon: Icon(icon, size: 18),
+            label: Text(
+              label,
+              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12),
+            ),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.transparent,
+              foregroundColor: Colors.black,
+              shadowColor: Colors.transparent,
+              elevation: 0,
+              padding: const EdgeInsets.symmetric(vertical: 15),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(13),
               ),
             ),
-            const SizedBox(height: 6),
-            Text(
-              value,
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: Color(0xFFFFB347),
-                fontSize: 14,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -1152,118 +1967,255 @@ class TaskDetailsSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final width = MediaQuery.of(context).size.width;
     final height = MediaQuery.of(context).size.height;
 
     return ClipRRect(
       borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
-      child: SizedBox(
-        height: height * 0.85,
-        child: VideoBackground(
-          overlayColor: Colors.transparent,
-          enableVideo: false,
-          child: SafeArea(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 42,
-                    height: 5,
-                    decoration: BoxDecoration(
-                      color: Colors.transparent,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  Text(
-                    todo.title,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 40,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFFFFA726),
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  GridView.count(
-                    crossAxisCount: columns,
-                    crossAxisSpacing: 8,
-                    mainAxisSpacing: 8,
-                    childAspectRatio: 1.6,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    children: [
-                      infoCard('Status', status),
-                      infoCard('Priority', priority),
-                      infoCard('Category', category),
-                      infoCard('Repeat', repeat),
-                      infoCard('Important', important),
-                      infoCard('Pinned', pinned),
-                    ],
-                  ),
-                  if (description.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 12),
+      child: Container(
+        height: height * 0.88,
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFF21140F), Color(0xFF120B08), Color(0xFF0D0806)],
+          ),
+        ),
+        child: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 850),
+              child: SingleChildScrollView(
+                padding: EdgeInsets.symmetric(
+                  horizontal: width < 500 ? 16 : 28,
+                  vertical: 12,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
                       child: Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(14),
+                        width: 42,
+                        height: 4,
                         decoration: BoxDecoration(
-                          color: const Color(0xFF120B06),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: const Color(0xFFFF8C00)),
+                          color: _amber.withValues(alpha: 0.4),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            'TASK DETAILS',
+                            style: TextStyle(
+                              color: _amber,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 2,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: () => Navigator.pop(context),
+                          tooltip: 'Close',
+                          icon: const Icon(
+                            Icons.close_rounded,
+                            color: _muted,
+                            size: 20,
+                          ),
+                          style: IconButton.styleFrom(
+                            backgroundColor: _surface,
+                            side: BorderSide(
+                              color: _orange.withValues(alpha: 0.25),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 10),
+
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            Color(0xFF382216),
+                            Color(0xFF21140F),
+                            Color(0xFF170D09),
+                          ],
+                        ),
+                        borderRadius: BorderRadius.circular(19),
+                        border: Border.all(
+                          color: _amber.withValues(alpha: 0.35),
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: _orange.withValues(alpha: 0.10),
+                            blurRadius: 22,
+                            offset: const Offset(0, 7),
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            width: 34,
+                            height: 3,
+                            decoration: BoxDecoration(
+                              gradient: _accentGradient,
+                              borderRadius: BorderRadius.circular(5),
+                            ),
+                          ),
+                          const SizedBox(height: 15),
+                          Text(
+                            todo.title,
+                            style: TextStyle(
+                              fontSize: width < 500 ? 23 : 30,
+                              fontWeight: FontWeight.w900,
+                              color: _text,
+                              height: 1.2,
+                              letterSpacing: -0.4,
+                            ),
+                          ),
+                          const SizedBox(height: 15),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 7,
+                            ),
+                            decoration: BoxDecoration(
+                              color: todo.done
+                                  ? Colors.green.withValues(alpha: 0.13)
+                                  : _orange.withValues(alpha: 0.13),
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                color: todo.done
+                                    ? Colors.green.withValues(alpha: 0.45)
+                                    : _amber.withValues(alpha: 0.4),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  todo.done
+                                      ? Icons.check_circle_rounded
+                                      : Icons.timelapse_rounded,
+                                  size: 13,
+                                  color: todo.done
+                                      ? Colors.greenAccent
+                                      : _amber,
+                                ),
+                                const SizedBox(width: 7),
+                                Text(
+                                  status.toUpperCase(),
+                                  style: TextStyle(
+                                    color: todo.done
+                                        ? Colors.greenAccent
+                                        : _amber,
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: 1,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 25),
+
+                    sectionTitle('OVERVIEW', Icons.dashboard_outlined),
+                    const SizedBox(height: 13),
+
+                    GridView.count(
+                      crossAxisCount: columns,
+                      crossAxisSpacing: 10,
+                      mainAxisSpacing: 10,
+                      childAspectRatio: width < 500 ? 1.45 : 1.75,
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      children: [
+                        infoCard('Status', status),
+                        infoCard('Priority', priority),
+                        infoCard('Category', category),
+                        infoCard('Repeat', repeat),
+                        infoCard('Important', important),
+                        infoCard('Pinned', pinned),
+                      ],
+                    ),
+
+                    if (description.isNotEmpty) ...[
+                      const SizedBox(height: 25),
+                      sectionTitle('DESCRIPTION', Icons.notes_rounded),
+                      const SizedBox(height: 13),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(17),
+                        decoration: BoxDecoration(
+                          color: _surface,
+                          borderRadius: BorderRadius.circular(15),
+                          border: Border.all(
+                            color: _orange.withValues(alpha: 0.25),
+                          ),
                         ),
                         child: Text(
                           description,
                           style: const TextStyle(
-                            color: Color(0xFFFFB347),
-                            fontSize: 14,
-                          ),
-                        ),
-                      ),
-                    ),
-                  if (completionDate != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 12),
-                      child: infoCard('Completion Date', completionDate!),
-                    ),
-                  const SizedBox(height: 18),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          onPressed: onEdit,
-                          icon: const Icon(Icons.edit),
-                          label: const Text('Edit Task'),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFFFF8C00),
-                            foregroundColor: Colors.black,
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          onPressed: onDelete,
-                          icon: const Icon(Icons.delete_outline),
-                          label: const Text('Delete Task'),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFFFF5722),
-                            foregroundColor: Colors.black,
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
+                            color: _text,
+                            fontSize: 13,
+                            height: 1.7,
                           ),
                         ),
                       ),
                     ],
-                  ),
-                ],
+
+                    if (completionDate != null) ...[
+                      const SizedBox(height: 23),
+                      sectionTitle(
+                        'COMPLETION INFORMATION',
+                        Icons.event_available_outlined,
+                      ),
+                      const SizedBox(height: 13),
+                      infoCard('Completion Date', completionDate!),
+                    ],
+
+                    const SizedBox(height: 28),
+
+                    sectionTitle('ACTIONS', Icons.bolt_rounded),
+                    const SizedBox(height: 15),
+
+                    Row(
+                      children: [
+                        actionButton(
+                          label: 'Edit Task',
+                          icon: Icons.edit_rounded,
+                          onPressed: onEdit,
+                          colors: const [Color(0xFFE6A15A), Color(0xFFC96828)],
+                        ),
+                        const SizedBox(width: 12),
+                        actionButton(
+                          label: 'Delete Task',
+                          icon: Icons.delete_outline_rounded,
+                          onPressed: onDelete,
+                          colors: const [Color(0xFFD97757), Color(0xFF9E3826)],
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 22),
+                  ],
+                ),
               ),
             ),
           ),

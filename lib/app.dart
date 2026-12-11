@@ -4,17 +4,20 @@ import 'package:provider/provider.dart';
 
 import 'providers/todo_provider.dart';
 import 'screens/auth_screen.dart';
+import 'screens/onboarding_screen.dart';
 import 'screens/todo_screen.dart';
 import 'services/auth_service.dart';
 
 class TodoApp extends StatelessWidget {
   const TodoApp({super.key});
 
-  static const Color _background = Color(0xFF050505);
-  static const Color _surface = Color(0xFF101010);
-  static const Color _deepOrange = Color(0xFFFF4500);
-  static const Color _orange = Color(0xFFFF6A00);
-  static const Color _lightOrange = Color(0xFFFFB347);
+  static const Color _background = Color(0xFF120B08);
+  static const Color _surface = Color(0xFF21140F);
+  static const Color _elevatedSurface = Color(0xFF2C1A12);
+  static const Color _deepOrange = Color(0xFF9E481F);
+  static const Color _orange = Color(0xFFC96828);
+  static const Color _lightOrange = Color(0xFFE6A15A);
+  static const Color _cream = Color(0xFFF5E6D3);
 
   @override
   Widget build(BuildContext context) {
@@ -27,11 +30,11 @@ class TodoApp extends StatelessWidget {
         scaffoldBackgroundColor: _background,
         colorScheme: const ColorScheme.dark(
           primary: _orange,
-          onPrimary: Colors.black,
+          onPrimary: _background,
           secondary: _lightOrange,
-          onSecondary: Colors.black,
+          onSecondary: _background,
           surface: _surface,
-          onSurface: Colors.white,
+          onSurface: _cream,
           error: Colors.redAccent,
           onError: Colors.white,
         ),
@@ -42,21 +45,21 @@ class TodoApp extends StatelessWidget {
           elevation: 0,
           scrolledUnderElevation: 0,
           titleTextStyle: TextStyle(
-            color: _lightOrange,
+            color: _cream,
             fontSize: 20,
             fontWeight: FontWeight.w900,
           ),
         ),
-        iconTheme: const IconThemeData(color: _orange),
+        iconTheme: const IconThemeData(color: _lightOrange),
         textTheme: ThemeData.dark().textTheme.apply(
-          bodyColor: Colors.white,
-          displayColor: Colors.white,
+          bodyColor: _cream,
+          displayColor: _cream,
         ),
         elevatedButtonTheme: ElevatedButtonThemeData(
           style: ElevatedButton.styleFrom(
             backgroundColor: _orange,
-            foregroundColor: Colors.black,
-            disabledBackgroundColor: Colors.grey.shade800,
+            foregroundColor: _background,
+            disabledBackgroundColor: Colors.grey,
             disabledForegroundColor: Colors.white54,
             textStyle: const TextStyle(fontWeight: FontWeight.w900),
             shape: RoundedRectangleBorder(
@@ -78,19 +81,19 @@ class TodoApp extends StatelessWidget {
         ),
         floatingActionButtonTheme: const FloatingActionButtonThemeData(
           backgroundColor: _orange,
-          foregroundColor: Colors.black,
+          foregroundColor: _background,
           elevation: 8,
         ),
         inputDecorationTheme: InputDecorationTheme(
           filled: true,
-          fillColor: _surface,
+          fillColor: _elevatedSurface,
           labelStyle: const TextStyle(color: _lightOrange),
           hintStyle: const TextStyle(color: Colors.white54),
-          prefixIconColor: _orange,
+          prefixIconColor: _lightOrange,
           suffixIconColor: _lightOrange,
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
-            borderSide: BorderSide(color: _orange.withValues(alpha: 0.4)),
+            borderSide: BorderSide(color: _orange.withValues(alpha: 0.35)),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
@@ -110,9 +113,9 @@ class TodoApp extends StatelessWidget {
             if (states.contains(WidgetState.selected)) {
               return _orange;
             }
-            return _surface;
+            return _elevatedSurface;
           }),
-          checkColor: const WidgetStatePropertyAll(Colors.black),
+          checkColor: const WidgetStatePropertyAll(_background),
           side: const BorderSide(color: _lightOrange),
         ),
         switchTheme: SwitchThemeData(
@@ -131,29 +134,29 @@ class TodoApp extends StatelessWidget {
         ),
         sliderTheme: const SliderThemeData(
           activeTrackColor: _orange,
-          inactiveTrackColor: Color(0xFF51270F),
+          inactiveTrackColor: Color(0xFF57301D),
           thumbColor: _lightOrange,
-          overlayColor: Color(0x33FF6A00),
+          overlayColor: Color(0x33C96828),
         ),
         progressIndicatorTheme: const ProgressIndicatorThemeData(
-          color: _orange,
-          linearTrackColor: Color(0xFF51270F),
-          circularTrackColor: Color(0xFF51270F),
+          color: _lightOrange,
+          linearTrackColor: Color(0xFF57301D),
+          circularTrackColor: Color(0xFF57301D),
         ),
         dividerTheme: const DividerThemeData(
-          color: Color(0x55FF6A00),
+          color: Color(0x55C96828),
           thickness: 1,
         ),
         chipTheme: ChipThemeData(
-          backgroundColor: _surface,
+          backgroundColor: _elevatedSurface,
           selectedColor: _lightOrange,
-          disabledColor: Colors.grey.shade900,
+          disabledColor: Color(0xFF35251D),
           labelStyle: const TextStyle(
-            color: Colors.white,
+            color: _cream,
             fontWeight: FontWeight.w600,
           ),
           secondaryLabelStyle: const TextStyle(
-            color: Colors.black,
+            color: _background,
             fontWeight: FontWeight.w800,
           ),
           side: BorderSide(color: _orange.withValues(alpha: 0.4)),
@@ -169,7 +172,7 @@ class TodoApp extends StatelessWidget {
             fontSize: 20,
             fontWeight: FontWeight.w900,
           ),
-          contentTextStyle: const TextStyle(color: Colors.white70),
+          contentTextStyle: const TextStyle(color: _cream),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
             side: BorderSide(color: _orange.withValues(alpha: 0.4)),
@@ -183,9 +186,9 @@ class TodoApp extends StatelessWidget {
           dragHandleColor: _lightOrange,
         ),
         snackBarTheme: SnackBarThemeData(
-          backgroundColor: _surface,
+          backgroundColor: _elevatedSurface,
           contentTextStyle: const TextStyle(
-            color: Colors.white,
+            color: _cream,
             fontWeight: FontWeight.w600,
           ),
           actionTextColor: _lightOrange,
@@ -195,42 +198,42 @@ class TodoApp extends StatelessWidget {
           ),
         ),
         popupMenuTheme: PopupMenuThemeData(
-          color: _surface,
+          color: _elevatedSurface,
           surfaceTintColor: Colors.transparent,
-          textStyle: const TextStyle(color: Colors.white),
+          textStyle: const TextStyle(color: _cream),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
             side: BorderSide(color: _orange.withValues(alpha: 0.4)),
           ),
         ),
         listTileTheme: const ListTileThemeData(
-          iconColor: _orange,
-          textColor: Colors.white,
+          iconColor: _lightOrange,
+          textColor: _cream,
         ),
         datePickerTheme: const DatePickerThemeData(
           backgroundColor: _surface,
           headerBackgroundColor: _deepOrange,
-          headerForegroundColor: Colors.black,
+          headerForegroundColor: _cream,
           weekdayStyle: TextStyle(
             color: _lightOrange,
             fontWeight: FontWeight.w800,
           ),
-          dayForegroundColor: WidgetStatePropertyAll(Colors.white),
+          dayForegroundColor: WidgetStatePropertyAll(_cream),
           todayForegroundColor: WidgetStatePropertyAll(_lightOrange),
           todayBorder: BorderSide(color: _orange, width: 1.5),
-          yearForegroundColor: WidgetStatePropertyAll(Colors.white),
+          yearForegroundColor: WidgetStatePropertyAll(_cream),
           surfaceTintColor: Colors.transparent,
         ),
         timePickerTheme: const TimePickerThemeData(
           backgroundColor: _surface,
-          hourMinuteTextColor: Colors.white,
-          hourMinuteColor: Color(0xFF301607),
+          hourMinuteTextColor: _cream,
+          hourMinuteColor: _elevatedSurface,
           dialHandColor: _orange,
-          dialBackgroundColor: Color(0xFF211208),
-          dialTextColor: Colors.white,
+          dialBackgroundColor: Color(0xFF352016),
+          dialTextColor: _cream,
           entryModeIconColor: _lightOrange,
-          dayPeriodTextColor: Colors.white,
-          dayPeriodColor: Color(0xFF301607),
+          dayPeriodTextColor: _cream,
+          dayPeriodColor: _elevatedSurface,
         ),
       ),
       home: StreamBuilder<User?>(
@@ -240,7 +243,9 @@ class TodoApp extends StatelessWidget {
           if (snapshot.connectionState == ConnectionState.waiting &&
               !snapshot.hasData) {
             return const Scaffold(
-              body: Center(child: CircularProgressIndicator(color: _orange)),
+              body: Center(
+                child: CircularProgressIndicator(color: _lightOrange),
+              ),
             );
           }
 
@@ -250,13 +255,39 @@ class TodoApp extends StatelessWidget {
             return const AuthScreen();
           }
 
-          return ChangeNotifierProvider(
-            key: ValueKey(user.uid),
-            create: (_) => TodoProvider(userId: user.uid)..loadTodos(),
-            child: const TodoScreen(),
-          );
+          return AuthenticatedApp(user: user);
         },
       ),
+    );
+  }
+}
+
+class AuthenticatedApp extends StatefulWidget {
+  final User user;
+
+  const AuthenticatedApp({super.key, required this.user});
+
+  @override
+  State<AuthenticatedApp> createState() => _AuthenticatedAppState();
+}
+
+class _AuthenticatedAppState extends State<AuthenticatedApp> {
+  bool _showOnboarding = true;
+
+  void _finishOnboarding() {
+    setState(() {
+      _showOnboarding = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ChangeNotifierProvider(
+      key: ValueKey(widget.user.uid),
+      create: (_) => TodoProvider(userId: widget.user.uid)..loadTodos(),
+      child: _showOnboarding
+          ? OnboardingScreen(onFinished: _finishOnboarding)
+          : const TodoScreen(),
     );
   }
 }

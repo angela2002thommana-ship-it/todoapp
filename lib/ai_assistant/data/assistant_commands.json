@@ -1,0 +1,114 @@
+
+{
+  "commands": [
+    {
+      "intent": "show_all",
+      "examples": [
+        "show all tasks",
+        "all tasks",
+        "all",
+        "list all tasks",
+        "display my tasks",
+        "what are my tasks",
+        "show everything"
+      ],
+      "response": "Here are all your tasks."
+    },
+    {
+      "intent": "show_pending",
+      "examples": [
+        "show pending tasks",
+        "pending",
+        "pending task",
+        "unfinished",
+        "unfinished tasks",
+        "incomplete",
+        "incomplete tasks",
+        "what tasks are left",
+        "what do I need to do",
+        "remaining tasks",
+        "not completed",
+        "not done"
+      ],
+      "response": "Here are your pending tasks."
+    },
+    {
+      "intent": "show_completed",
+      "examples": [
+        "show completed tasks",
+        "completed",
+        "completed task",
+        "complete",
+        "finished",
+        "finished tasks",
+        "done",
+        "done tasks",
+        "what have I completed",
+        "what did I finish",
+        "show done tasks"
+      ],
+      "response": "Here are your completed tasks."
+    },
+    {
+      "intent": "show_overdue",
+      "examples": [
+        "show overdue tasks",
+        "overdue",
+        "overdue task",
+        "late",
+        "late tasks",
+        "delayed tasks",
+        "which tasks are overdue",
+        "missed deadlines"
+      ],
+      "response": "Here are your overdue tasks."
+    },
+    {
+      "intent": "show_today",
+      "examples": [
+        "show today's tasks",
+        "today",
+        "today tasks",
+        "tasks for today",
+        "what should I do today",
+        "my tasks today",
+        "todays tasks"
+      ],
+      "response": "Here are your tasks for today."
+    },
+    {
+      "intent": "show_important",
+      "examples": [
+        "show important tasks",
+        "important",
+        "important task",
+        "list important tasks",
+        "my important tasks",
+        "priority tasks"
+      ],
+      "response": "Here are your important tasks."
+    },
+    {
+      "intent": "show_pinned",
+      "examples": [
+        "show pinned tasks",
+        "pinned",
+        "pinned task",
+        "list pinned tasks",
+        "my pinned tasks"
+      ],
+      "response": "Here are your pinned tasks."
+    },
+    {
+      "intent": "help",
+      "examples": [
+        "help",
+        "what can you do",
+        "show commands",
+        "how can you help me",
+        "what do you understand"
+      ],
+      "response": "I can find and organise your tasks. Try asking me to show pending, completed, overdue, today's, important or pinned tasks."
+    }
+  ]
+}

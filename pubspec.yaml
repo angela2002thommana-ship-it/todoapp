@@ -39,6 +39,14 @@ dependencies:
   firebase_auth: ^7.0.1
   cloud_firestore: ^7.1.0
   http: ^1.6.0
+  image_picker: ^1.2.4
+  firebase_storage: ^14.1.0
+  firebase_ai: 5.1.0
+  firebase_app_check: 0.5.1
+  speech_to_text: ^7.5.0
+  # Open-source local AI inference
+  llamadart: ^0.27.0
+
 
 dev_dependencies:
   flutter_test:
@@ -63,8 +71,8 @@ flutter:
   uses-material-design: true
 
   assets:
-    - lib/assets/videos/pink_sparkling_water.mp4
-    - lib/assets/images/bioluminescent_plankton.jpeg
+    - lib/assets/images/bg.png
+    - lib/ai_assistant/data/assistant_commands.json
 
   # To add assets to your application, add an assets section, like this:
   # assets:

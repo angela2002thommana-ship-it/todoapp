@@ -1,0 +1,219 @@
+{
+  "artifacts": {
+    "llama_webgpu_bridge.d.ts": {
+      "sha256": "94913e4486a1568a981f8d378dcd52277c29de56429e0aacb0529720bd7846c2",
+      "size_bytes": 35405
+    },
+    "llama_webgpu_bridge.js": {
+      "sha256": "d29234e9a4e4a11e0ffefb773678769830b8b0dded904a56cc3d45fb4726172a",
+      "size_bytes": 262299
+    },
+    "llama_webgpu_bridge_worker.js": {
+      "sha256": "b2072acdcdc510609bd734205644db3b277a9ab2117a8e875c85e4a58da53fa6",
+      "size_bytes": 261639
+    },
+    "llama_webgpu_core.js": {
+      "sha256": "db35d9a96597eb60756f4d4fbe4b089d938a20d5bad62ed8d72733845f917ba6",
+      "size_bytes": 141923
+    },
+    "llama_webgpu_core.wasm": {
+      "sha256": "cec50dd1f091db17e4124ef2ae98af183247d8b85d5afec34bcee66479422d8e",
+      "size_bytes": 11314994
+    },
+    "llama_webgpu_core_mem64.js": {
+      "sha256": "f8c1d96691d2498f60ed166125a7f721326b21194b2ff293335fa94910b3dcb6",
+      "size_bytes": 168451
+    },
+    "llama_webgpu_core_mem64.wasm": {
+      "sha256": "701b23f9a8e133d6b44c7df686762528d0affd604c80f2c4a3ad8d8c0b9c046a",
+      "size_bytes": 11630006
+    },
+    "llama_webgpu_core_mem64_st.js": {
+      "sha256": "8a4688090a6560456b245f584604d089268f6daebb321d6593ad3225d094a806",
+      "size_bytes": 145832
+    },
+    "llama_webgpu_core_mem64_st.wasm": {
+      "sha256": "0d6b0502d83a8a40a25ac78adc333958d9df4132c4b8fc158da5917754218bb1",
+      "size_bytes": 10948552
+    },
+    "llama_webgpu_core_st.js": {
+      "sha256": "1517b5ecf428d7af35de214bb284fd8b926836dc8ac23a9d7092aa649e178e9b",
+      "size_bytes": 120871
+    },
+    "llama_webgpu_core_st.wasm": {
+      "sha256": "bb9f6387d2a5ff3172dc94b0de997ce51d500f728a56207b6ab089d72b24496f",
+      "size_bytes": 10614466
+    },
+    "llama_webgpu_image_bridge.d.ts": {
+      "sha256": "249677be850236d3804af60718b43bb865763a86519c8b2c1df8a5d1190ea3a0",
+      "size_bytes": 6354
+    },
+    "llama_webgpu_image_bridge.js": {
+      "sha256": "ab3156adfd7d0215d4cfdae5ddf47c38ce27ccb04875c54b6ccfaac64d196160",
+      "size_bytes": 10256
+    },
+    "llama_webgpu_image_bridge_worker.js": {
+      "sha256": "bc3213f940f0792700d4b1d5ab418f7af831f2b44da47c71c4913f44c7df56cc",
+      "size_bytes": 20043
+    },
+    "sd_webgpu_core.js": {
+      "sha256": "a3ee5bb81a586c7188eeefd38f022e1806ca5c32dce4a7047dfc546a93309ea3",
+      "size_bytes": 183577
+    },
+    "sd_webgpu_core.wasm": {
+      "sha256": "b478d932ae92ed3d7e44275ed0fb8a77b7f51164868ee5cd7422efb84c3a7365",
+      "size_bytes": 46409003
+    }
+  },
+  "assets_repository": "leehack/llama-web-bridge-assets",
+  "bridge_assets_tag": "v0.1.102",
+  "bridge_commit": "ad46d33015e85c1b635d8edb21eda2fb83837af1",
+  "bridge_repository": "leehack/llama-web-bridge",
+  "capabilities": {
+    "image_generation": {
+      "advertised": true,
+      "direct": false,
+      "memory64": false,
+      "wasm32": true,
+      "worker": true
+    },
+    "memory64": true,
+    "multimodal": {
+      "direct": true,
+      "worker": true
+    },
+    "speech_to_text": {
+      "advertised": true,
+      "direct": true,
+      "memory64": true,
+      "wasm32": true,
+      "worker": true
+    },
+    "state_persistence": {
+      "direct": true,
+      "worker": true
+    },
+    "text_to_speech": {
+      "advertised": true,
+      "direct": true,
+      "memory64": true,
+      "wasm32": false,
+      "worker": true
+    },
+    "wasm32": true
+  },
+  "emscripten_version": "6.0.8",
+  "files": {
+    "llama_webgpu_bridge.d.ts": {
+      "sha256": "94913e4486a1568a981f8d378dcd52277c29de56429e0aacb0529720bd7846c2",
+      "size_bytes": 35405
+    },
+    "llama_webgpu_bridge.js": {
+      "sha256": "d29234e9a4e4a11e0ffefb773678769830b8b0dded904a56cc3d45fb4726172a",
+      "size_bytes": 262299
+    },
+    "llama_webgpu_bridge_worker.js": {
+      "sha256": "b2072acdcdc510609bd734205644db3b277a9ab2117a8e875c85e4a58da53fa6",
+      "size_bytes": 261639
+    },
+    "llama_webgpu_core.js": {
+      "sha256": "db35d9a96597eb60756f4d4fbe4b089d938a20d5bad62ed8d72733845f917ba6",
+      "size_bytes": 141923
+    },
+    "llama_webgpu_core.wasm": {
+      "sha256": "cec50dd1f091db17e4124ef2ae98af183247d8b85d5afec34bcee66479422d8e",
+      "size_bytes": 11314994
+    },
+    "llama_webgpu_core_mem64.js": {
+      "sha256": "f8c1d96691d2498f60ed166125a7f721326b21194b2ff293335fa94910b3dcb6",
+      "size_bytes": 168451
+    },
+    "llama_webgpu_core_mem64.wasm": {
+      "sha256": "701b23f9a8e133d6b44c7df686762528d0affd604c80f2c4a3ad8d8c0b9c046a",
+      "size_bytes": 11630006
+    },
+    "llama_webgpu_core_mem64_st.js": {
+      "sha256": "8a4688090a6560456b245f584604d089268f6daebb321d6593ad3225d094a806",
+      "size_bytes": 145832
+    },
+    "llama_webgpu_core_mem64_st.wasm": {
+      "sha256": "0d6b0502d83a8a40a25ac78adc333958d9df4132c4b8fc158da5917754218bb1",
+      "size_bytes": 10948552
+    },
+    "llama_webgpu_core_st.js": {
+      "sha256": "1517b5ecf428d7af35de214bb284fd8b926836dc8ac23a9d7092aa649e178e9b",
+      "size_bytes": 120871
+    },
+    "llama_webgpu_core_st.wasm": {
+      "sha256": "bb9f6387d2a5ff3172dc94b0de997ce51d500f728a56207b6ab089d72b24496f",
+      "size_bytes": 10614466
+    },
+    "llama_webgpu_image_bridge.d.ts": {
+      "sha256": "249677be850236d3804af60718b43bb865763a86519c8b2c1df8a5d1190ea3a0",
+      "size_bytes": 6354
+    },
+    "llama_webgpu_image_bridge.js": {
+      "sha256": "ab3156adfd7d0215d4cfdae5ddf47c38ce27ccb04875c54b6ccfaac64d196160",
+      "size_bytes": 10256
+    },
+    "llama_webgpu_image_bridge_worker.js": {
+      "sha256": "bc3213f940f0792700d4b1d5ab418f7af831f2b44da47c71c4913f44c7df56cc",
+      "size_bytes": 20043
+    },
+    "sd_webgpu_core.js": {
+      "sha256": "a3ee5bb81a586c7188eeefd38f022e1806ca5c32dce4a7047dfc546a93309ea3",
+      "size_bytes": 183577
+    },
+    "sd_webgpu_core.wasm": {
+      "sha256": "b478d932ae92ed3d7e44275ed0fb8a77b7f51164868ee5cd7422efb84c3a7365",
+      "size_bytes": 46409003
+    }
+  },
+  "github_run_id": "48468554454",
+  "github_run_url": "https://github.com/leehack/llama-web-bridge/actions/runs/48468554454",
+  "llama_cpp_commit": "1579b02545274244eb159d204218d8dfab37baf0",
+  "llama_cpp_tag": "v1.1.1",
+  "native_commit": "1a34328c0a65afb9b7e67bdb302a6c61ba10f421",
+  "native_manifest_sha256": "546838a1cba9c213776275a993d547b7450d22ed35fcd2df88e6b433935e70db",
+  "native_release_tag": "v1.1.1",
+  "native_repository": "leehack/llamadart-native",
+  "orchestrator_correlation_id": "manual-v0.1.102",
+  "qualification_gates": {
+    "multimodal": "passed",
+    "speech_to_text": "required-automated-qualification",
+    "state_persistence": "passed",
+    "text_to_speech": "required-automated-qualification"
+  },
+  "release_channel": "stable",
+  "release_rebuild": 0,
+  "release_tag": "v0.1.102",
+  "schema_version": 2,
+  "source_commit": "ad46d33015e85c1b635d8edb21eda2fb83837af1",
+  "source_repository": "leehack/llama-web-bridge",
+  "stable_diffusion": {
+    "ggml_commit": "eeda9ec48fc84a3df0bb9dcc19ae9053075a2539",
+    "native_commit": "7e73ae6bd47567e11a65b3dd47d9ecbe7faaf72e",
+    "native_manifest_sha256": "7835fe9e2bfbc12d7c123b0bbe9d7c62e6029140f56bb547534a864a52ec83b9",
+    "native_release_tag": "v0.4.0-2",
+    "native_repository": "leehack/stable-diffusion-native",
+    "patches": [
+      "0001-gguf-tensor-offset-uint64.patch",
+      "0002-loader-calling-thread.patch",
+      "0003-webgpu-copy-2d-dispatch.patch"
+    ],
+    "upstream_commit": "5dcfa79801213f23e27b3e83617350ebb8ea93aa",
+    "upstream_repository": "leejet/stable-diffusion.cpp",
+    "upstream_tag": "master-1104-5dcfa79"
+  },
+  "unproven_capabilities": {
+    "hardware_gpu_acceleration": "unavailable-on-hosted-runners",
+    "image_generation_webgpu": "unavailable-on-hosted-runners",
+    "real_device_intelligibility": "unproven",
+    "real_device_playback": "unproven",
+    "speaker_reference_fidelity": "unproven",
+    "wasm32_text_to_speech": "unsupported"
+  },
+  "upstream_commit": "1579b02545274244eb159d204218d8dfab37baf0",
+  "upstream_repository": "ggml-org/llama.cpp",
+  "upstream_tag": "v1.1.1"
+}

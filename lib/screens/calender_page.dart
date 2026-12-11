@@ -22,11 +22,16 @@ class CalendarPage extends StatefulWidget {
 class _CalendarPageState extends State<CalendarPage> {
   DateTime selected = DateUtils.dateOnly(DateTime.now());
 
-  static const Color _background = Color(0xFF050505);
-  static const Color _deepOrange = Color(0xFFFF4500);
-  static const Color _orange = Color(0xFFFF6A00);
-  static const Color _lightOrange = Color(0xFFFFB347);
-  static const Color _black = Colors.black;
+  static const Color _background = Color(0xFF120B08);
+  static const Color _surfaceLight = Color(0xFF2C1A12);
+  static const Color _orange = Color(0xFFC96828);
+  static const Color _deepOrange = Color(0xFFA94E1D);
+  static const Color _lightOrange = Color(0xFFE6A15A);
+  static const Color _text = Color(0xFFF5E6D3);
+  static const Color _muted = Color(0xFFB9A28E);
+  static const Color _black = Color(0xFF120B08);
+  static const Color _completedColor = Color(0xFFE6A15A);
+  static const Color _pendingColor = Color(0xFFC96828);
 
   static const LinearGradient _orangeGradient = LinearGradient(
     begin: Alignment.topLeft,
@@ -34,18 +39,45 @@ class _CalendarPageState extends State<CalendarPage> {
     colors: [_deepOrange, _orange, _lightOrange],
   );
 
-  List<Todo> get selectedTasks {
-    return widget.todos.where((todo) {
-      final date = todo.completionDate;
+  static const List<String> _months = [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ];
 
-      return date != null &&
-          date.year == selected.year &&
-          date.month == selected.month &&
-          date.day == selected.day;
+  static const List<String> _weekdays = [
+    'MON',
+    'TUE',
+    'WED',
+    'THU',
+    'FRI',
+    'SAT',
+    'SUN',
+  ];
+
+  DateTime get today => DateUtils.dateOnly(DateTime.now());
+
+  List<Todo> get selectedTasks => _tasksForDate(selected);
+
+  List<Todo> _tasksForDate(DateTime date) {
+    return widget.todos.where((todo) {
+      final taskDate = todo.completionDate;
+
+      return taskDate != null &&
+          taskDate.year == date.year &&
+          taskDate.month == date.month &&
+          taskDate.day == date.day;
     }).toList();
   }
-
-  Color? get _mutedOrange => null;
 
   int workload() {
     return selectedTasks.fold(0, (sum, todo) => sum + todo.estimatedMinutes);
@@ -65,6 +97,44 @@ class _CalendarPageState extends State<CalendarPage> {
     return 180;
   }
 
+  int get _daysInMonth {
+    return DateTime(selected.year, selected.month + 1, 0).day;
+  }
+
+  int get _firstWeekdayOffset {
+    return DateTime(selected.year, selected.month, 1).weekday - 1;
+  }
+
+  int get _calendarRows {
+    return ((_firstWeekdayOffset + _daysInMonth) / 7).ceil();
+  }
+
+  void _changeMonth(int difference) {
+    final newMonth = DateTime(selected.year, selected.month + difference, 1);
+
+    final lastDay = DateTime(newMonth.year, newMonth.month + 1, 0).day;
+
+    setState(() {
+      selected = DateTime(
+        newMonth.year,
+        newMonth.month,
+        selected.day.clamp(1, lastDay),
+      );
+    });
+  }
+
+  void _goToToday() {
+    setState(() {
+      selected = today;
+    });
+  }
+
+  bool _isSameDate(DateTime first, DateTime second) {
+    return first.year == second.year &&
+        first.month == second.month &&
+        first.day == second.day;
+  }
+
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
@@ -77,7 +147,9 @@ class _CalendarPageState extends State<CalendarPage> {
       appBar: AppBar(
         title: ShaderMask(
           blendMode: BlendMode.srcIn,
-          shaderCallback: (bounds) => _orangeGradient.createShader(bounds),
+          shaderCallback: (bounds) {
+            return _orangeGradient.createShader(bounds);
+          },
           child: const Text(
             'Calendar',
             style: TextStyle(
@@ -102,18 +174,15 @@ class _CalendarPageState extends State<CalendarPage> {
           ),
           slivers: [
             SliverToBoxAdapter(child: _calendar(width)),
-
             SliverToBoxAdapter(
               child: _sectionHeading(
                 'DAILY OVERVIEW',
                 Icons.analytics_outlined,
               ),
             ),
-
             SliverToBoxAdapter(
               child: _stats(width, tasks.length, workload(), completed),
             ),
-
             SliverToBoxAdapter(
               child: Padding(
                 padding: EdgeInsets.fromLTRB(
@@ -146,16 +215,15 @@ class _CalendarPageState extends State<CalendarPage> {
                     Text(
                       '${tasks.length} tasks',
                       style: const TextStyle(
-                        color: Colors.white70,
+                        color: _muted,
                         fontSize: 11,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ],
                 ),
               ),
             ),
-
             if (tasks.isEmpty)
               SliverFillRemaining(hasScrollBody: false, child: _emptyState())
             else
@@ -186,98 +254,359 @@ class _CalendarPageState extends State<CalendarPage> {
   }
 
   Widget _calendar(double width) {
+    final horizontalPadding = width < 500 ? 12.0 : 20.0;
+    final cellSpacing = width < 500 ? 3.0 : 6.0;
+
     return Container(
       margin: EdgeInsets.fromLTRB(
         width < 500 ? 10 : 16,
         8,
         width < 500 ? 10 : 16,
-        12,
+        14,
       ),
       padding: EdgeInsets.symmetric(
-        horizontal: width < 500 ? 6 : 16,
-        vertical: 12,
+        horizontal: horizontalPadding,
+        vertical: 17,
       ),
       decoration: BoxDecoration(
-        gradient: _orangeGradient,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: _lightOrange, width: 1.5),
-        boxShadow: const [
-          BoxShadow(color: Color(0x55FF6A00), blurRadius: 22, spreadRadius: 2),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF302016), Color(0xFF21140F), Color(0xFF170D09)],
+        ),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: _orange.withValues(alpha: 0.4), width: 1),
+        boxShadow: [
+          BoxShadow(
+            color: _orange.withValues(alpha: 0.11),
+            blurRadius: 24,
+            spreadRadius: 1,
+            offset: const Offset(0, 7),
+          ),
+          const BoxShadow(
+            color: Colors.black54,
+            blurRadius: 15,
+            offset: Offset(0, 8),
+          ),
         ],
       ),
-      child: Theme(
-        data: Theme.of(context).copyWith(
-          colorScheme: const ColorScheme.light(
-            primary: _deepOrange,
-            onPrimary: _black,
-            secondary: _orange,
-            onSecondary: _black,
-            surface: _lightOrange,
-            onSurface: _black,
+      child: Column(
+        children: [
+          _monthHeader(),
+          const SizedBox(height: 21),
+          Row(
+            children: _weekdays.map((day) {
+              return Expanded(
+                child: Center(
+                  child: Text(
+                    day,
+                    style: TextStyle(
+                      color: day == 'SUN'
+                          ? _orange
+                          : _muted.withValues(alpha: 0.9),
+                      fontSize: width < 500 ? 9 : 11,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0.7,
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
           ),
-          iconTheme: const IconThemeData(color: _black),
-          textTheme: Theme.of(context).textTheme
-              .apply(bodyColor: _black, displayColor: _black),
-          datePickerTheme: DatePickerThemeData(
-            backgroundColor: Colors.transparent,
-            headerBackgroundColor: Colors.transparent,
-            headerForegroundColor: _black,
-            weekdayStyle: const TextStyle(
-              color: _black,
-              fontWeight: FontWeight.w900,
-              fontSize: 12,
+          const SizedBox(height: 12),
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: _calendarRows * 7,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 7,
+              crossAxisSpacing: cellSpacing,
+              mainAxisSpacing: cellSpacing,
+              childAspectRatio: width < 500 ? 0.9 : 1,
             ),
-            dayForegroundColor: WidgetStateProperty.resolveWith((states) {
-              return _black;
-            }),
-            dayBackgroundColor: WidgetStateProperty.resolveWith((states) {
-              if (states.contains(WidgetState.selected)) {
-                return _lightOrange;
-              }
-              return Colors.transparent;
-            }),
-            dayShape: WidgetStateProperty.resolveWith<OutlinedBorder?>((
-              states,
-            ) {
-              if (states.contains(WidgetState.selected)) {
-                return const CircleBorder(
-                  side: BorderSide(color: _black, width: 2),
-                );
+            itemBuilder: (context, index) {
+              final day = index - _firstWeekdayOffset + 1;
+
+              if (day < 1 || day > _daysInMonth) {
+                return const SizedBox.shrink();
               }
 
-              return const CircleBorder();
-            }),
-            todayForegroundColor: const WidgetStatePropertyAll(_black),
-            todayBackgroundColor: const WidgetStatePropertyAll(
-              Color(0x33FFFFFF),
-            ),
-            todayBorder: const BorderSide(color: _black, width: 1.5),
-            yearForegroundColor: const WidgetStatePropertyAll(_black),
-            surfaceTintColor: Colors.transparent,
+              final date = DateTime(selected.year, selected.month, day);
+
+              return _dayCell(date, width);
+            },
+          ),
+          const SizedBox(height: 17),
+          _calendarLegend(),
+        ],
+      ),
+    );
+  }
+
+  Widget _monthHeader() {
+    final monthName = _months[selected.month - 1];
+
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ShaderMask(
+                blendMode: BlendMode.srcIn,
+                shaderCallback: (bounds) {
+                  return _orangeGradient.createShader(bounds);
+                },
+                child: Text(
+                  monthName,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 25,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 0.4,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                '${selected.year}  ·  SELECT A DATE',
+                style: const TextStyle(
+                  color: _muted,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1,
+                ),
+              ),
+            ],
           ),
         ),
-        child: CalendarDatePicker(
-          key: ValueKey('${selected.year}-${selected.month}'),
-          initialDate: selected,
-          currentDate: DateUtils.dateOnly(DateTime.now()),
-          firstDate: DateTime(2020),
-          lastDate: DateTime(2100),
-          onDateChanged: (date) {
-            setState(() {
-              selected = DateUtils.dateOnly(date);
-            });
-          },
+        _navigationButton(
+          icon: Icons.chevron_left_rounded,
+          onTap: () => _changeMonth(-1),
+        ),
+        const SizedBox(width: 7),
+        _navigationButton(
+          icon: Icons.chevron_right_rounded,
+          onTap: () => _changeMonth(1),
+        ),
+        const SizedBox(width: 9),
+        Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: _goToToday,
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                gradient: _orangeGradient,
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: [
+                  BoxShadow(
+                    color: _orange.withValues(alpha: 0.25),
+                    blurRadius: 12,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: const Text(
+                'TODAY',
+                style: TextStyle(
+                  color: _black,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 0.5,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _navigationButton({
+    required IconData icon,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          width: 37,
+          height: 37,
+          decoration: BoxDecoration(
+            color: _surfaceLight,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: _orange.withValues(alpha: 0.4)),
+          ),
+          child: Icon(icon, color: _lightOrange, size: 22),
         ),
       ),
     );
   }
 
+  Widget _dayCell(DateTime date, double width) {
+    final isSelected = _isSameDate(date, selected);
+    final isToday = _isSameDate(date, today);
+
+    final dayTasks = _tasksForDate(date);
+    final hasCompleted = dayTasks.any((task) => task.done);
+    final hasPending = dayTasks.any((task) => !task.done);
+    final hasTasks = dayTasks.isNotEmpty;
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () {
+          setState(() {
+            selected = DateUtils.dateOnly(date);
+          });
+        },
+        borderRadius: BorderRadius.circular(13),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 260),
+          curve: Curves.easeOutCubic,
+          decoration: BoxDecoration(
+            gradient: isSelected
+                ? _orangeGradient
+                : isToday
+                ? LinearGradient(
+                    colors: [_orange.withValues(alpha: 0.18), _surfaceLight],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  )
+                : null,
+            color: isSelected ? null : Colors.transparent,
+            borderRadius: BorderRadius.circular(13),
+            border: Border.all(
+              color: isSelected
+                  ? _lightOrange
+                  : isToday
+                  ? _orange
+                  : hasTasks
+                  ? _orange.withValues(alpha: 0.20)
+                  : Colors.transparent,
+              width: isSelected || isToday ? 1.3 : 0.8,
+            ),
+            boxShadow: isSelected
+                ? [
+                    BoxShadow(
+                      color: _orange.withValues(alpha: 0.35),
+                      blurRadius: 13,
+                      spreadRadius: 1,
+                    ),
+                  ]
+                : null,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 5),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                AnimatedDefaultTextStyle(
+                  duration: const Duration(milliseconds: 220),
+                  style: TextStyle(
+                    color: isSelected
+                        ? _black
+                        : isToday
+                        ? _lightOrange
+                        : _text,
+                    fontSize: width < 500 ? 12 : 14,
+                    fontWeight: isSelected || isToday
+                        ? FontWeight.w900
+                        : FontWeight.w700,
+                  ),
+                  child: Text('${date.day}'),
+                ),
+                const SizedBox(height: 5),
+                SizedBox(
+                  height: 6,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      if (hasCompleted)
+                        _taskDot(isSelected ? _black : _completedColor),
+                      if (hasCompleted && hasPending) const SizedBox(width: 3),
+                      if (hasPending)
+                        _taskDot(isSelected ? _deepOrange : _pendingColor),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _taskDot(Color color) {
+    return Container(
+      width: 5,
+      height: 5,
+      decoration: BoxDecoration(
+        color: color,
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(
+            color: color.withValues(alpha: 0.55),
+            blurRadius: 5,
+            spreadRadius: 0.5,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _calendarLegend() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        _legendItem(_completedColor, 'Completed'),
+        const SizedBox(width: 19),
+        _legendItem(_pendingColor, 'Pending'),
+        const SizedBox(width: 19),
+        _legendItem(_lightOrange, 'Today'),
+      ],
+    );
+  }
+
+  Widget _legendItem(Color color, String label) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 7,
+          height: 7,
+          decoration: BoxDecoration(
+            color: color,
+            shape: BoxShape.circle,
+            boxShadow: [
+              BoxShadow(color: color.withValues(alpha: 0.4), blurRadius: 5),
+            ],
+          ),
+        ),
+        const SizedBox(width: 6),
+        Text(
+          label,
+          style: const TextStyle(
+            color: _muted,
+            fontSize: 9,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _sectionHeading(String title, IconData icon) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
       child: Row(
         children: [
-          const Icon(Icons.analytics_outlined, color: _orange, size: 19),
+          Icon(icon, color: _orange, size: 19),
           const SizedBox(width: 8),
           Text(
             title,
@@ -287,6 +616,10 @@ class _CalendarPageState extends State<CalendarPage> {
               fontWeight: FontWeight.w900,
               letterSpacing: 1.2,
             ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Container(height: 1, color: _orange.withValues(alpha: 0.2)),
           ),
         ],
       ),
@@ -332,14 +665,17 @@ class _CalendarPageState extends State<CalendarPage> {
           gradient: const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFF211208), Color(0xFF0B0B0B), Color(0xFF160D07)],
+            colors: [Color(0xFF302016), Color(0xFF170D09), Color(0xFF21140F)],
           ),
           shape: BoxShape.circle,
-          border: Border.all(color: const Color(0xCCFF6A00), width: 1.4),
-          boxShadow: const [
+          border: Border.all(
+            color: _orange.withValues(alpha: 0.65),
+            width: 1.3,
+          ),
+          boxShadow: [
             BoxShadow(
-              color: Color(0x33FF6A00),
-              blurRadius: 14,
+              color: _orange.withValues(alpha: 0.10),
+              blurRadius: 15,
               spreadRadius: 1,
             ),
           ],
@@ -351,7 +687,7 @@ class _CalendarPageState extends State<CalendarPage> {
               mainAxisAlignment: MainAxisAlignment.center,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, color: _orange, size: 19),
+                Icon(icon, color: _lightOrange, size: 19),
                 const SizedBox(height: 5),
                 ShaderMask(
                   blendMode: BlendMode.srcIn,
@@ -377,7 +713,7 @@ class _CalendarPageState extends State<CalendarPage> {
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
                   style: const TextStyle(
-                    color: Colors.white70,
+                    color: _muted,
                     fontSize: 10,
                     fontWeight: FontWeight.w700,
                   ),
@@ -395,24 +731,29 @@ class _CalendarPageState extends State<CalendarPage> {
     final titleSize = width < 500 ? 12.0 : 14.0;
     final smallSize = width < 500 ? 10.0 : 11.5;
 
-    final progress = taskProgress(task).clamp(0.0, 1.0);
+    final progress = taskProgress(task).clamp(0.0, 1.0).toDouble();
 
     return Container(
       padding: EdgeInsets.all(cardPadding),
       decoration: BoxDecoration(
-        color: const Color(0xFF0D0D0D),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF2C1A12), Color(0xFF170D09)],
+        ),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: task.done ? _lightOrange : const Color(0xAA9B4815),
-          width: task.done ? 1.6 : 1,
+          color: task.done
+              ? _lightOrange.withValues(alpha: 0.75)
+              : _orange.withValues(alpha: 0.38),
+          width: task.done ? 1.4 : 1,
         ),
         boxShadow: [
           BoxShadow(
-            color: task.done
-                ? const Color(0x22FFB347)
-                : const Color(0x22FF6A00),
+            color: _orange.withValues(alpha: 0.07),
             blurRadius: 12,
             spreadRadius: 1,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -427,11 +768,11 @@ class _CalendarPageState extends State<CalendarPage> {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: _lightOrange,
+                    color: _text,
                     fontWeight: FontWeight.w900,
                     fontSize: titleSize,
                     decoration: task.done ? TextDecoration.lineThrough : null,
-                    decorationColor: _orange,
+                    decorationColor: _lightOrange,
                   ),
                 ),
               ),
@@ -457,7 +798,7 @@ class _CalendarPageState extends State<CalendarPage> {
                   dateText(task.completionDate!),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: Colors.white70, fontSize: smallSize),
+                  style: TextStyle(color: _muted, fontSize: smallSize),
                 ),
               ),
             ],
@@ -472,7 +813,7 @@ class _CalendarPageState extends State<CalendarPage> {
                   formatMinutes(task.estimatedMinutes),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: Colors.white70, fontSize: smallSize),
+                  style: TextStyle(color: _muted, fontSize: smallSize),
                 ),
               ),
             ],
@@ -483,7 +824,7 @@ class _CalendarPageState extends State<CalendarPage> {
             child: LinearProgressIndicator(
               value: progress,
               minHeight: 6,
-              backgroundColor: const Color(0xFF51270F),
+              backgroundColor: const Color(0xFF382216),
               valueColor: const AlwaysStoppedAnimation<Color>(_orange),
             ),
           ),
@@ -512,7 +853,7 @@ class _CalendarPageState extends State<CalendarPage> {
               Text(
                 '${(progress * 100).round()}%',
                 style: TextStyle(
-                  color: _mutedOrange,
+                  color: _muted,
                   fontSize: smallSize,
                   fontWeight: FontWeight.w800,
                 ),
@@ -535,11 +876,13 @@ class _CalendarPageState extends State<CalendarPage> {
               padding: const EdgeInsets.all(22),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: const Color(0xFF1B1008),
-                border: Border.all(color: const Color(0xAAFF6A00)),
-                boxShadow: const [
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF2C1A12), Color(0xFF170D09)],
+                ),
+                border: Border.all(color: _orange.withValues(alpha: 0.5)),
+                boxShadow: [
                   BoxShadow(
-                    color: Color(0x33FF6A00),
+                    color: _orange.withValues(alpha: 0.10),
                     blurRadius: 22,
                     spreadRadius: 2,
                   ),
@@ -547,7 +890,7 @@ class _CalendarPageState extends State<CalendarPage> {
               ),
               child: const Icon(
                 Icons.event_busy_rounded,
-                color: _orange,
+                color: _lightOrange,
                 size: 38,
               ),
             ),
@@ -556,7 +899,7 @@ class _CalendarPageState extends State<CalendarPage> {
               'No tasks for this date',
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: _lightOrange,
+                color: _text,
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
               ),
@@ -565,7 +908,7 @@ class _CalendarPageState extends State<CalendarPage> {
             const Text(
               'Choose another date to view your tasks.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.white60, fontSize: 12),
+              style: TextStyle(color: _muted, fontSize: 12),
             ),
           ],
         ),
@@ -574,7 +917,7 @@ class _CalendarPageState extends State<CalendarPage> {
   }
 
   String _formattedSelectedDate() {
-    const months = [
+    const shortMonths = [
       'JAN',
       'FEB',
       'MAR',
@@ -589,6 +932,6 @@ class _CalendarPageState extends State<CalendarPage> {
       'DEC',
     ];
 
-    return '${selected.day} ${months[selected.month - 1]} ${selected.year}';
+    return '${selected.day} ${shortMonths[selected.month - 1]} ${selected.year}';
   }
 }

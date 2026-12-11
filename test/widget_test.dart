@@ -11,7 +11,7 @@ void main() {
     await tester.pumpWidget(
       ChangeNotifierProvider<TodoProvider>.value(
         value: provider,
-        child: const MaterialApp(home: TodoScreen(enableVideo: false)),
+        child: const MaterialApp(home: TodoScreen()),
       ),
     );
 

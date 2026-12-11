@@ -12,11 +12,14 @@ class InsightsPage extends StatelessWidget {
 
   const InsightsPage({super.key, required this.todos});
 
-  static const Color orange = Color(0xFFFF6A00);
-  static const Color deepOrange = Color(0xFFFF4500);
-  static const Color lightOrange = Color(0xFFFFB347);
-  static const Color mutedOrange = Color(0xFFFFC078);
-  static const Color background = Color(0xFF050505);
+  static const Color orange = Color(0xFFC96828);
+  static const Color deepOrange = Color(0xFFA94E1D);
+  static const Color lightOrange = Color(0xFFE6A15A);
+  static const Color mutedOrange = Color(0xFFB9A28E);
+  static const Color background = Color(0xFF120B08);
+  static const Color surface = Color(0xFF21140F);
+  static const Color surfaceLight = Color(0xFF2C1A12);
+  static const Color textColor = Color(0xFFF5E6D3);
 
   int completedOn(DateTime date) {
     return todos.where((todo) {
@@ -141,13 +144,8 @@ class InsightsPage extends StatelessWidget {
     final hours = safeSeconds ~/ 3600;
     final minutes = (safeSeconds % 3600) ~/ 60;
 
-    if (hours > 0) {
-      return '${hours}h ${minutes}m';
-    }
-
-    if (minutes > 0) {
-      return '${minutes}m';
-    }
+    if (hours > 0) return '${hours}h ${minutes}m';
+    if (minutes > 0) return '${minutes}m';
 
     return '${safeSeconds}s';
   }
@@ -175,7 +173,7 @@ class InsightsPage extends StatelessWidget {
             style: TextStyle(
               color: Colors.white,
               fontWeight: FontWeight.w900,
-              letterSpacing: 0.5,
+              letterSpacing: 0.8,
             ),
           ),
         ),
@@ -185,90 +183,123 @@ class InsightsPage extends StatelessWidget {
         scrolledUnderElevation: 0,
         foregroundColor: lightOrange,
       ),
-      body: SafeArea(
-        child: CustomScrollView(
-          key: const PageStorageKey('insights_scroll'),
-          primary: false,
-          physics: const AlwaysScrollableScrollPhysics(
-            parent: ClampingScrollPhysics(),
+      body: Stack(
+        children: [
+          Positioned(
+            top: 20,
+            right: -100,
+            child: _glow(220, const Color(0x22C96828)),
           ),
-          slivers: [
-            SliverPadding(
-              padding: EdgeInsets.fromLTRB(padding, 10, padding, 0),
-              sliver: SliverToBoxAdapter(child: _achievementCard()),
-            ),
-            SliverPadding(
-              padding: EdgeInsets.fromLTRB(padding, gap, padding, 0),
-              sliver: SliverToBoxAdapter(
-                child: DailyNotificationSettingsCard(
-                  summaryBody:
-                      '$completedToday tasks completed today. '
-                      'Focus time: ${durationText(totalTrackedSeconds)}. '
-                      '$achievementMessage',
+          Positioned(
+            top: 420,
+            left: -120,
+            child: _glow(240, const Color(0x18E6A15A)),
+          ),
+          SafeArea(
+            child: CustomScrollView(
+              key: const PageStorageKey('insights_scroll'),
+              primary: false,
+              physics: const AlwaysScrollableScrollPhysics(
+                parent: ClampingScrollPhysics(),
+              ),
+              slivers: [
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(padding, 10, padding, 0),
+                  sliver: SliverToBoxAdapter(child: _achievementCard()),
                 ),
-              ),
-            ),
-            SliverToBoxAdapter(child: SizedBox(height: gap + 4)),
-            SliverToBoxAdapter(
-              child: _sectionHeading(
-                'TASK OVERVIEW',
-                Icons.dashboard_customize_rounded,
-              ),
-            ),
-            SliverPadding(
-              padding: EdgeInsets.fromLTRB(padding, 8, padding, 0),
-              sliver: SliverGrid(
-                delegate: SliverChildListDelegate([
-                  _statCard(
-                    'Completed',
-                    '$completed',
-                    Icons.check_circle_rounded,
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(padding, gap, padding, 0),
+                  sliver: SliverToBoxAdapter(
+                    child: DailyNotificationSettingsCard(
+                      summaryBody:
+                          '$completedToday tasks completed today. '
+                          'Focus time: ${durationText(totalTrackedSeconds)}. '
+                          '$achievementMessage',
+                    ),
                   ),
-                  _statCard(
-                    'Pending',
-                    '$pending',
-                    Icons.pending_actions_rounded,
-                  ),
-                  _statCard('Overdue', '$overdue', Icons.warning_amber_rounded),
-                  _statCard('Due Today', '$today', Icons.today_rounded),
-                  _statCard(
-                    'Streak',
-                    '$streak days',
-                    Icons.local_fire_department_rounded,
-                  ),
-                ]),
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: statCount,
-                  crossAxisSpacing: gap,
-                  mainAxisSpacing: gap,
-                  mainAxisExtent: width < 500 ? 112 : 125,
                 ),
-              ),
-            ),
-            SliverToBoxAdapter(child: SizedBox(height: gap + 8)),
-            SliverToBoxAdapter(
-              child: _sectionHeading(
-                'PRODUCTIVITY ANALYTICS',
-                Icons.insights_rounded,
-              ),
-            ),
-            SliverPadding(
-              padding: EdgeInsets.fromLTRB(padding, 8, padding, 30),
-              sliver: SliverGrid(
-                delegate: SliverChildListDelegate([
-                  _progressCard(),
-                  _priorityCard(),
-                  _categoryCard(),
-                  _weeklyCard(width),
-                ]),
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: detailCount,
-                  crossAxisSpacing: gap,
-                  mainAxisSpacing: gap,
-                  mainAxisExtent: width < 600 ? 235 : 245,
+                SliverToBoxAdapter(child: SizedBox(height: gap + 8)),
+                SliverToBoxAdapter(
+                  child: _sectionHeading(
+                    'TASK OVERVIEW',
+                    Icons.dashboard_customize_rounded,
+                  ),
                 ),
-              ),
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(padding, 10, padding, 0),
+                  sliver: SliverGrid(
+                    delegate: SliverChildListDelegate([
+                      _statCard(
+                        'Completed',
+                        '$completed',
+                        Icons.check_circle_rounded,
+                      ),
+                      _statCard(
+                        'Pending',
+                        '$pending',
+                        Icons.pending_actions_rounded,
+                      ),
+                      _statCard(
+                        'Overdue',
+                        '$overdue',
+                        Icons.warning_amber_rounded,
+                      ),
+                      _statCard('Due Today', '$today', Icons.today_rounded),
+                      _statCard(
+                        'Streak',
+                        '$streak days',
+                        Icons.local_fire_department_rounded,
+                      ),
+                    ]),
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: statCount,
+                      crossAxisSpacing: gap,
+                      mainAxisSpacing: gap,
+                      mainAxisExtent: width < 500 ? 112 : 125,
+                    ),
+                  ),
+                ),
+                SliverToBoxAdapter(child: SizedBox(height: gap + 12)),
+                SliverToBoxAdapter(
+                  child: _sectionHeading(
+                    'PRODUCTIVITY ANALYTICS',
+                    Icons.insights_rounded,
+                  ),
+                ),
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(padding, 10, padding, 30),
+                  sliver: SliverGrid(
+                    delegate: SliverChildListDelegate([
+                      _progressCard(),
+                      _priorityCard(),
+                      _categoryCard(),
+                      _weeklyCard(width),
+                    ]),
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: detailCount,
+                      crossAxisSpacing: gap,
+                      mainAxisSpacing: gap,
+                      mainAxisExtent: width < 600 ? 235 : 245,
+                    ),
+                  ),
+                ),
+              ],
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _glow(double size, Color color) {
+    return IgnorePointer(
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          boxShadow: [
+            BoxShadow(color: color, blurRadius: 100, spreadRadius: 35),
           ],
         ),
       ),
@@ -280,15 +311,23 @@ class InsightsPage extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 6, 16, 2),
       child: Row(
         children: [
-          Icon(icon, color: orange, size: 19),
-          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.all(7),
+            decoration: BoxDecoration(
+              color: orange.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(9),
+              border: Border.all(color: orange.withValues(alpha: 0.3)),
+            ),
+            child: Icon(icon, color: lightOrange, size: 17),
+          ),
+          const SizedBox(width: 10),
           Text(
             title,
             style: const TextStyle(
               color: lightOrange,
               fontSize: 12,
               fontWeight: FontWeight.w900,
-              letterSpacing: 1.2,
+              letterSpacing: 1.3,
             ),
           ),
         ],
@@ -299,13 +338,30 @@ class InsightsPage extends StatelessWidget {
   Widget _achievementCard() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(17),
       decoration: BoxDecoration(
-        color: const Color(0xFF0D0D0D),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: const Color(0xCCFF6A00), width: 1.2),
-        boxShadow: const [
-          BoxShadow(color: Color(0x33FF6A00), blurRadius: 20, spreadRadius: 1),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF382216), Color(0xFF24150F), Color(0xFF170F0B)],
+        ),
+        borderRadius: BorderRadius.circular(23),
+        border: Border.all(
+          color: lightOrange.withValues(alpha: 0.55),
+          width: 1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: orange.withValues(alpha: 0.18),
+            blurRadius: 25,
+            spreadRadius: 1,
+            offset: const Offset(0, 7),
+          ),
+          const BoxShadow(
+            color: Colors.black54,
+            blurRadius: 15,
+            offset: Offset(0, 8),
+          ),
         ],
       ),
       child: Column(
@@ -314,23 +370,27 @@ class InsightsPage extends StatelessWidget {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(11),
+                padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
                     colors: [deepOrange, orange, lightOrange],
                   ),
-                  borderRadius: BorderRadius.circular(14),
-                  boxShadow: const [
-                    BoxShadow(color: Color(0x66FF6A00), blurRadius: 12),
+                  borderRadius: BorderRadius.circular(15),
+                  boxShadow: [
+                    BoxShadow(
+                      color: orange.withValues(alpha: 0.45),
+                      blurRadius: 17,
+                      spreadRadius: 1,
+                    ),
                   ],
                 ),
                 child: const Icon(
                   Icons.emoji_events_rounded,
-                  color: Colors.white,
-                  size: 25,
+                  color: Color(0xFFFFF3E7),
+                  size: 26,
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 13),
               const Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -340,20 +400,25 @@ class InsightsPage extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w900,
-                        color: lightOrange,
+                        color: textColor,
                       ),
                     ),
-                    SizedBox(height: 4),
+                    SizedBox(height: 5),
                     Text(
                       'Small steps create big progress',
-                      style: TextStyle(fontSize: 12, color: Colors.white60),
+                      style: TextStyle(fontSize: 12, color: mutedOrange),
                     ),
                   ],
                 ),
               ),
+              const Icon(
+                Icons.auto_awesome_rounded,
+                color: lightOrange,
+                size: 20,
+              ),
             ],
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 20),
           Row(
             children: [
               Expanded(
@@ -384,29 +449,34 @@ class InsightsPage extends StatelessWidget {
           const SizedBox(height: 15),
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(13),
             decoration: BoxDecoration(
-              color: const Color(0xFF1A1009),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0x665D2D11)),
+              gradient: LinearGradient(
+                colors: [
+                  orange.withValues(alpha: 0.13),
+                  const Color(0xFF170F0B).withValues(alpha: 0.8),
+                ],
+              ),
+              borderRadius: BorderRadius.circular(15),
+              border: Border.all(color: orange.withValues(alpha: 0.25)),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Icon(
                   Icons.local_fire_department_rounded,
-                  size: 19,
-                  color: orange,
+                  size: 20,
+                  color: lightOrange,
                 ),
-                const SizedBox(width: 9),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     achievementMessage,
                     style: const TextStyle(
                       fontSize: 13,
-                      height: 1.45,
+                      height: 1.5,
                       fontWeight: FontWeight.w500,
-                      color: Color(0xFFFFD2A6),
+                      color: Color(0xFFF0C18E),
                     ),
                   ),
                 ),
@@ -424,23 +494,31 @@ class InsightsPage extends StatelessWidget {
     required String value,
   }) {
     return Container(
-      constraints: const BoxConstraints(minHeight: 88),
+      constraints: const BoxConstraints(minHeight: 91),
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 11),
       decoration: BoxDecoration(
-        color: const Color(0xFF17100B),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0x775D2D11)),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF382216), Color(0xFF1A100B)],
+        ),
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: orange.withValues(alpha: 0.27)),
+        boxShadow: [
+          BoxShadow(color: orange.withValues(alpha: 0.08), blurRadius: 10),
+        ],
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, size: 20, color: orange),
-          const SizedBox(height: 7),
+          Icon(icon, size: 20, color: lightOrange),
+          const SizedBox(height: 8),
           ShaderMask(
             blendMode: BlendMode.srcIn,
             shaderCallback: (bounds) {
-              return const LinearGradient(colors: [deepOrange, lightOrange])
-                  .createShader(bounds);
+              return const LinearGradient(
+                colors: [lightOrange, Color(0xFFFFD7A6)],
+              ).createShader(bounds);
             },
             child: Text(
               value,
@@ -462,7 +540,7 @@ class InsightsPage extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               fontSize: 10,
-              color: Colors.white60,
+              color: mutedOrange,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -475,22 +553,35 @@ class InsightsPage extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: const Color(0xFF0D0D0D),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xAA9B4815), width: 1),
-        boxShadow: const [
-          BoxShadow(color: Color(0x22FF6A00), blurRadius: 12, spreadRadius: 1),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF302016), Color(0xFF21140F), Color(0xFF170F0B)],
+        ),
+        borderRadius: BorderRadius.circular(17),
+        border: Border.all(color: orange.withValues(alpha: 0.45), width: 0.9),
+        boxShadow: [
+          BoxShadow(
+            color: orange.withValues(alpha: 0.12),
+            blurRadius: 13,
+            offset: const Offset(0, 5),
+          ),
+          const BoxShadow(
+            color: Colors.black38,
+            blurRadius: 8,
+            offset: Offset(0, 4),
+          ),
         ],
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, color: orange, size: 21),
+          Icon(icon, color: lightOrange, size: 22),
           const SizedBox(height: 7),
           ShaderMask(
             blendMode: BlendMode.srcIn,
             shaderCallback: (bounds) {
-              return const LinearGradient(colors: [deepOrange, lightOrange])
+              return const LinearGradient(colors: [orange, lightOrange])
                   .createShader(bounds);
             },
             child: Text(
@@ -512,7 +603,7 @@ class InsightsPage extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
             style: const TextStyle(
-              color: Colors.white60,
+              color: mutedOrange,
               fontSize: 10,
               fontWeight: FontWeight.w700,
             ),
@@ -522,7 +613,6 @@ class InsightsPage extends StatelessWidget {
     );
   }
 
-  // UPDATED: Semicircular speedometer replaces the previous donut chart.
   Widget _progressCard() {
     final percentage = todos.isEmpty
         ? 0.0
@@ -564,7 +654,7 @@ class InsightsPage extends StatelessWidget {
                       const Text(
                         'COMPLETED',
                         style: TextStyle(
-                          color: Colors.white60,
+                          color: mutedOrange,
                           fontSize: 9,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 1,
@@ -603,7 +693,7 @@ class InsightsPage extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        color: Colors.white70,
+                        color: mutedOrange,
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                       ),
@@ -638,7 +728,11 @@ class InsightsPage extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 3),
               child: Row(
                 children: [
-                  const Icon(Icons.folder_rounded, size: 14, color: orange),
+                  const Icon(
+                    Icons.folder_rounded,
+                    size: 14,
+                    color: lightOrange,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -646,7 +740,7 @@ class InsightsPage extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        color: Colors.white70,
+                        color: mutedOrange,
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                       ),
@@ -736,7 +830,7 @@ class InsightsPage extends StatelessWidget {
                   Text(
                     '$value',
                     style: TextStyle(
-                      color: isToday ? lightOrange : Colors.white60,
+                      color: isToday ? lightOrange : mutedOrange,
                       fontSize: 10,
                       fontWeight: FontWeight.w800,
                     ),
@@ -756,10 +850,9 @@ class InsightsPage extends StatelessWidget {
                       borderRadius: BorderRadius.circular(6),
                       boxShadow: [
                         BoxShadow(
-                          color: orange.withValues(
-                            alpha: isToday ? 0.35 : 0.15,
-                          ),
-                          blurRadius: 8,
+                          color: orange.withValues(alpha: isToday ? 0.4 : 0.17),
+                          blurRadius: isToday ? 12 : 7,
+                          spreadRadius: isToday ? 1 : 0,
                         ),
                       ],
                     ),
@@ -768,7 +861,7 @@ class InsightsPage extends StatelessWidget {
                   Text(
                     _dayName(date),
                     style: TextStyle(
-                      color: isToday ? lightOrange : Colors.white54,
+                      color: isToday ? lightOrange : mutedOrange,
                       fontSize: 10,
                       fontWeight: isToday ? FontWeight.w900 : FontWeight.w500,
                     ),
@@ -795,11 +888,24 @@ class InsightsPage extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFF0D0D0D),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xAA9B4815), width: 1),
-        boxShadow: const [
-          BoxShadow(color: Color(0x22FF6A00), blurRadius: 14, spreadRadius: 1),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF302016), Color(0xFF21140F), Color(0xFF170F0B)],
+        ),
+        borderRadius: BorderRadius.circular(19),
+        border: Border.all(color: orange.withValues(alpha: 0.4), width: 0.9),
+        boxShadow: [
+          BoxShadow(
+            color: orange.withValues(alpha: 0.11),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+          const BoxShadow(
+            color: Colors.black45,
+            blurRadius: 10,
+            offset: Offset(0, 5),
+          ),
         ],
       ),
       child: Column(
@@ -807,16 +913,23 @@ class InsightsPage extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(icon, color: orange, size: 19),
-              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.all(7),
+                decoration: BoxDecoration(
+                  color: orange.withValues(alpha: 0.13),
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: Icon(icon, color: lightOrange, size: 17),
+              ),
+              const SizedBox(width: 9),
               Expanded(
                 child: Text(
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    color: lightOrange,
-                    fontSize: 14,
+                    color: textColor,
+                    fontSize: 13,
                     fontWeight: FontWeight.w900,
                   ),
                 ),
@@ -831,16 +944,15 @@ class InsightsPage extends StatelessWidget {
   }
 }
 
-// Orange gradient speedometer with black reading marks.
 class _SpeedometerPainter extends CustomPainter {
   final double progress;
 
   const _SpeedometerPainter({required this.progress});
 
-  static const Color deepOrange = Color(0xFFFF4500);
-  static const Color orange = Color(0xFFFF6A00);
-  static const Color lightOrange = Color(0xFFFFB347);
-  static const Color trackColor = Color(0xFF382010);
+  static const Color deepOrange = Color(0xFFA94E1D);
+  static const Color orange = Color(0xFFC96828);
+  static const Color lightOrange = Color(0xFFE6A15A);
+  static const Color trackColor = Color(0xFF49301E);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -850,12 +962,10 @@ class _SpeedometerPainter extends CustomPainter {
     const totalSweep = math.pi;
 
     final diameter = size.width - 24;
-
     final rect = Rect.fromLTWH(12, 4, diameter, diameter);
-
     final center = rect.center;
     final radius = diameter / 2;
-    // Background track.
+
     final trackPaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 15
@@ -864,18 +974,26 @@ class _SpeedometerPainter extends CustomPainter {
 
     canvas.drawArc(rect, startAngle, totalSweep, false, trackPaint);
 
-    // Orange gradient progress arc.
-    final progressPaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 15
-      ..strokeCap = StrokeCap.round
-      ..shader = const LinearGradient(
-        begin: Alignment.centerLeft,
-        end: Alignment.centerRight,
-        colors: [deepOrange, orange, lightOrange, orange, deepOrange],
-      ).createShader(rect);
-
     if (value > 0) {
+      final glowPaint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 23
+        ..strokeCap = StrokeCap.round
+        ..color = orange.withValues(alpha: 0.13)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8);
+
+      canvas.drawArc(rect, startAngle, totalSweep * value, false, glowPaint);
+
+      final progressPaint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 15
+        ..strokeCap = StrokeCap.round
+        ..shader = const LinearGradient(
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+          colors: [deepOrange, orange, lightOrange, orange, deepOrange],
+        ).createShader(rect);
+
       canvas.drawArc(
         rect,
         startAngle,
@@ -885,8 +1003,6 @@ class _SpeedometerPainter extends CustomPainter {
       );
     }
 
-    // Black reading lines on the orange portion.
-    // Every fourth line is longer and thicker.
     if (value > 0) {
       const int divisions = 40;
 
@@ -896,7 +1012,6 @@ class _SpeedometerPainter extends CustomPainter {
         if (fraction > value) continue;
 
         final angle = startAngle + totalSweep * fraction;
-
         final isMajor = i % 4 == 0;
         final outerRadius = radius - 1;
         final innerRadius = radius - (isMajor ? 13 : 8);
@@ -912,7 +1027,7 @@ class _SpeedometerPainter extends CustomPainter {
         );
 
         final tickPaint = Paint()
-          ..color = const Color(0xFF080503)
+          ..color = const Color(0xFF120B08)
           ..style = PaintingStyle.stroke
           ..strokeWidth = isMajor ? 2.6 : 1.6
           ..strokeCap = StrokeCap.round;
@@ -921,9 +1036,8 @@ class _SpeedometerPainter extends CustomPainter {
       }
     }
 
-    // Small black end markers.
     final markerPaint = Paint()
-      ..color = const Color(0xFF080503)
+      ..color = const Color(0xFF120B08)
       ..style = PaintingStyle.fill;
 
     final leftMarker = Offset(
@@ -958,9 +1072,10 @@ class DailyNotificationSettingsCard extends StatefulWidget {
 
 class _DailyNotificationSettingsCardState
     extends State<DailyNotificationSettingsCard> {
-  static const Color orange = Color(0xFFFF6A00);
-  static const Color deepOrange = Color(0xFFFF4500);
-  static const Color lightOrange = Color(0xFFFFB347);
+  static const Color orange = Color(0xFFC96828);
+  static const Color deepOrange = Color(0xFFA94E1D);
+  static const Color lightOrange = Color(0xFFE6A15A);
+  static const Color mutedOrange = Color(0xFFB9A28E);
 
   static const String _enabledKey = 'daily_summary_enabled';
   static const String _hourKey = 'daily_summary_hour';
@@ -1033,14 +1148,14 @@ class _DailyNotificationSettingsCardState
           data: Theme.of(context).copyWith(
             colorScheme: const ColorScheme.dark(
               primary: orange,
-              onPrimary: Colors.white,
+              onPrimary: Color(0xFFF5E6D3),
               secondary: lightOrange,
-              onSecondary: Colors.black,
-              surface: Color(0xFF111111),
-              onSurface: Colors.white,
+              onSecondary: Color(0xFF120B08),
+              surface: Color(0xFF21140F),
+              onSurface: Color(0xFFF5E6D3),
             ),
             dialogTheme: const DialogThemeData(
-              backgroundColor: Color(0xFF111111),
+              backgroundColor: Color(0xFF21140F),
             ),
           ),
           child: child!,
@@ -1070,7 +1185,7 @@ class _DailyNotificationSettingsCardState
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          backgroundColor: const Color(0xFF211208),
+          backgroundColor: const Color(0xFF21140F),
           content: Text(
             _enabled
                 ? 'Daily summary set for ${_formatTime(context)}.'
@@ -1100,7 +1215,7 @@ class _DailyNotificationSettingsCardState
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          backgroundColor: Color(0xFF211208),
+          backgroundColor: Color(0xFF21140F),
           content: Text(
             'Could not update the notification. '
             'Please check notification permissions.',
@@ -1137,7 +1252,7 @@ class _DailyNotificationSettingsCardState
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          backgroundColor: const Color(0xFF211208),
+          backgroundColor: const Color(0xFF21140F),
           content: Text(
             value
                 ? 'Daily achievement notifications enabled.'
@@ -1168,7 +1283,7 @@ class _DailyNotificationSettingsCardState
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          backgroundColor: Color(0xFF211208),
+          backgroundColor: Color(0xFF21140F),
           content: Text(
             'Could not update notification settings. '
             'Please check notification permissions.',
@@ -1190,11 +1305,24 @@ class _DailyNotificationSettingsCardState
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF0D0D0D),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xAA9B4815), width: 1),
-        boxShadow: const [
-          BoxShadow(color: Color(0x22FF6A00), blurRadius: 15, spreadRadius: 1),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF302016), Color(0xFF21140F), Color(0xFF170F0B)],
+        ),
+        borderRadius: BorderRadius.circular(21),
+        border: Border.all(color: orange.withValues(alpha: 0.42), width: 0.9),
+        boxShadow: [
+          BoxShadow(
+            color: orange.withValues(alpha: 0.12),
+            blurRadius: 17,
+            offset: const Offset(0, 6),
+          ),
+          const BoxShadow(
+            color: Colors.black45,
+            blurRadius: 10,
+            offset: Offset(0, 5),
+          ),
         ],
       ),
       child: _isLoading
@@ -1219,10 +1347,16 @@ class _DailyNotificationSettingsCardState
                           colors: [deepOrange, orange, lightOrange],
                         ),
                         borderRadius: BorderRadius.circular(13),
+                        boxShadow: [
+                          BoxShadow(
+                            color: orange.withValues(alpha: 0.35),
+                            blurRadius: 13,
+                          ),
+                        ],
                       ),
                       child: const Icon(
                         Icons.notifications_active_rounded,
-                        color: Colors.white,
+                        color: Color(0xFFFFF3E7),
                         size: 21,
                       ),
                     ),
@@ -1236,23 +1370,20 @@ class _DailyNotificationSettingsCardState
                             style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w900,
-                              color: lightOrange,
+                              color: Color(0xFFF5E6D3),
                             ),
                           ),
                           SizedBox(height: 4),
                           Text(
                             'A reminder to celebrate your progress',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: Colors.white60,
-                            ),
+                            style: TextStyle(fontSize: 11, color: mutedOrange),
                           ),
                         ],
                       ),
                     ),
                     Switch.adaptive(
                       value: _enabled,
-                      activeThumbColor: Colors.white,
+                      activeThumbColor: const Color(0xFFFFF3E7),
                       activeTrackColor: orange,
                       inactiveThumbColor: Colors.white70,
                       inactiveTrackColor: Colors.white24,
@@ -1260,23 +1391,35 @@ class _DailyNotificationSettingsCardState
                     ),
                   ],
                 ),
-                const SizedBox(height: 15),
+                const SizedBox(height: 16),
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 12,
-                    vertical: 11,
+                    vertical: 12,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF17100B),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: const Color(0x775D2D11)),
+                    gradient: LinearGradient(
+                      colors: [
+                        orange.withValues(alpha: 0.12),
+                        const Color(0xFF170F0B),
+                      ],
+                    ),
+                    borderRadius: BorderRadius.circular(15),
+                    border: Border.all(color: orange.withValues(alpha: 0.25)),
                   ),
                   child: Row(
                     children: [
-                      const Icon(
-                        Icons.schedule_rounded,
-                        color: orange,
-                        size: 22,
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: orange.withValues(alpha: 0.13),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(
+                          Icons.schedule_rounded,
+                          color: lightOrange,
+                          size: 21,
+                        ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
@@ -1286,7 +1429,7 @@ class _DailyNotificationSettingsCardState
                             const Text(
                               'Your preferred time',
                               style: TextStyle(
-                                color: Colors.white70,
+                                color: mutedOrange,
                                 fontWeight: FontWeight.w600,
                                 fontSize: 12,
                               ),
@@ -1296,7 +1439,7 @@ class _DailyNotificationSettingsCardState
                               blendMode: BlendMode.srcIn,
                               shaderCallback: (bounds) {
                                 return const LinearGradient(
-                                  colors: [deepOrange, lightOrange],
+                                  colors: [orange, lightOrange],
                                 ).createShader(bounds);
                               },
                               child: Text(
@@ -1315,9 +1458,11 @@ class _DailyNotificationSettingsCardState
                         onPressed: _isSaving ? null : _chooseTime,
                         style: OutlinedButton.styleFrom(
                           foregroundColor: lightOrange,
-                          side: const BorderSide(color: orange),
+                          side: BorderSide(
+                            color: orange.withValues(alpha: 0.8),
+                          ),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(11),
                           ),
                         ),
                         child: const Text(
@@ -1332,7 +1477,7 @@ class _DailyNotificationSettingsCardState
                 const Text(
                   'Default: 5:45 PM. Choose a time that fits your routine.',
                   style: TextStyle(
-                    color: Colors.white54,
+                    color: mutedOrange,
                     fontSize: 11,
                     height: 1.4,
                   ),
