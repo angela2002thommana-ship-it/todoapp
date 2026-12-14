@@ -1,21 +1,38 @@
+import 'package:firebase_ai/firebase_ai.dart';
+import 'package:flutter/foundation.dart';
+
 import '../../providers/todo_provider.dart';
 import '../models/assistant_command.dart';
 import 'assistant_action_handler.dart';
 import 'command_matcher.dart';
-import 'local_ai_service.dart';
+import 'task_relevance_filter.dart';
 
 class AssistantController {
   final CommandMatcher _matcher = CommandMatcher();
   final AssistantActionHandler _actionHandler = AssistantActionHandler();
-  final LocalAiService _localAiService = LocalAiService();
+  final TaskRelevanceFilter _relevanceFilter = TaskRelevanceFilter();
+
+  late final GenerativeModel _model = FirebaseAI.googleAI().generativeModel(
+    model: 'gemini-4-hydrogen',
+    systemInstruction: Content.system(
+      'You are a specialised AI assistant inside a Todo application. '
+      'You must ONLY answer questions related to task management, '
+      'task planning, prioritisation, productivity, deadlines, '
+      'time management, reminders, and organising work. '
+      'Do not answer general knowledge, programming, entertainment, '
+      'or unrelated questions. '
+      'If a question is outside task management, politely refuse. '
+      'Never claim that you have created, edited, deleted, or completed '
+      'a task. Actual task operations are handled by the application. '
+      'Give practical, clear and concise answers.',
+    ),
+  );
+
+  late final ChatSession _chat = _model.startChat();
 
   bool _isInitialized = false;
   Future<void>? _initializationFuture;
 
-  /// Initializes the JSON command matcher.
-  ///
-  /// The AI model is deliberately NOT loaded here.
-  /// It will load only when an unrecognised message needs it.
   Future<void> initialize() async {
     if (_isInitialized) return;
 
@@ -23,22 +40,26 @@ class AssistantController {
 
     try {
       await _initializationFuture!;
+
       _isInitialized = true;
+      debugPrint('COMMAND MATCHER INITIALIZED SUCCESSFULLY');
+    } catch (error, stackTrace) {
+      debugPrint('COMMAND INITIALIZATION ERROR: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      rethrow;
     } finally {
       _initializationFuture = null;
     }
   }
 
-  /// Processes a message using the hybrid architecture:
-  ///
-  /// 1. Try the local JSON command matcher.
-  /// 2. Execute recognised task commands.
-  /// 3. Use the local AI model for other questions.
   Future<AssistantActionResult> processMessage({
     required String message,
     required TodoProvider provider,
+    void Function(String status)? onStatus,
   }) async {
-    if (message.trim().isEmpty) {
+    final input = message.trim();
+
+    if (input.isEmpty) {
       return const AssistantActionResult(
         intent: 'empty',
         response: 'Please enter a message.',
@@ -46,43 +67,60 @@ class AssistantController {
     }
 
     try {
+      // Initialize local commands.
       if (!_isInitialized) {
+        onStatus?.call('Checking your request...');
         await initialize();
       }
 
-      final AssistantCommand? command = _matcher.match(message);
+      // PATH 1: JSON command matching.
+      debugPrint('USER INPUT: $input');
 
-      // Existing task commands retain priority.
+      final AssistantCommand? command = _matcher.match(input);
+
+      debugPrint('JSON MATCH RESULT: ${command?.intent ?? "NO MATCH"}');
       if (command != null) {
+        onStatus?.call('Managing your tasks...');
+
         return _actionHandler.execute(command: command, provider: provider);
       }
 
-      // Only unrecognised messages reach the local AI.
-      try {
-        final String response = await _localAiService.generateResponse(message);
-
-        return AssistantActionResult(intent: 'ai_response', response: response);
-      } catch (error) {
+      // PATH 2: Reject unrelated questions locally.
+      if (!_relevanceFilter.isTaskRelated(input)) {
         return const AssistantActionResult(
-          intent: 'ai_error',
+          intent: 'unsupported',
           response:
-              'I could not start the local AI assistant. '
-              'Please check your connection for the initial model download '
-              'and try again.',
+              'I am designed specifically for task management. '
+              'Please ask me about your tasks, priorities, '
+              'deadlines, productivity or daily planning.',
         );
       }
-    } catch (error) {
-      return const AssistantActionResult(
-        intent: 'assistant_error',
-        response:
-            'Something went wrong while processing your request. '
-            'Please try again.',
+
+      // PATH 3: Gemini handles relevant questions.
+      onStatus?.call('Connecting to Gemini...');
+
+      final response = await _chat.sendMessage(Content.text(input));
+
+      final answer = response.text?.trim() ?? '';
+
+      if (answer.isEmpty) {
+        return const AssistantActionResult(
+          intent: 'ai_response',
+          response: 'I could not generate a response. Please try again.',
+        );
+      }
+
+      return AssistantActionResult(intent: 'ai_response', response: answer);
+    } catch (error, stackTrace) {
+      debugPrint('ASSISTANT ERROR: $error');
+      debugPrint('ASSISTANT STACK TRACE: $stackTrace');
+
+      return AssistantActionResult(
+        intent: 'ai_error',
+        response: 'Debug error: $error',
       );
     }
   }
 
-  /// Releases local model resources when the assistant screen closes.
-  Future<void> dispose() async {
-    await _localAiService.dispose();
-  }
+  Future<void> dispose() async {}
 }

@@ -44,8 +44,6 @@ dependencies:
   firebase_ai: 5.1.0
   firebase_app_check: 0.5.1
   speech_to_text: ^7.5.0
-  # Open-source local AI inference
-  llamadart: ^0.27.0
 
 
 dev_dependencies:
@@ -73,6 +71,7 @@ flutter:
   assets:
     - lib/assets/images/bg.png
     - lib/ai_assistant/data/assistant_commands.json
+    
 
   # To add assets to your application, add an assets section, like this:
   # assets:

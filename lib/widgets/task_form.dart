@@ -43,19 +43,21 @@ class _TaskFormState extends State<TaskForm> {
 
   bool get editing => widget.todo != null;
 
-  static const Color _black = Color(0xFF120B08);
-  static const Color _surface = Color(0xFF21140F);
-  static const Color _surfaceLight = Color(0xFF2C1A12);
-  static const Color _deepOrange = Color(0xFFA94E1D);
-  static const Color _orange = Color(0xFFC96828);
-  static const Color _lightOrange = Color(0xFFE6A15A);
-  static const Color _muted = Color(0xFFB9A28E);
-  static const Color _white = Color(0xFFF5E6D3);
+  // Read colors from the active app theme so this form follows the user's
+  // selected light/dark mode and color family.
+  ColorScheme get _scheme => Theme.of(context).colorScheme;
+  Color get _black => _scheme.onPrimary;
+  Color get _surface => _scheme.surfaceContainerLow;
+  Color get _deepOrange => _scheme.primaryContainer;
+  Color get _orange => _scheme.primary;
+  Color get _lightOrange => _scheme.secondary;
+  Color get _muted => _scheme.onSurfaceVariant;
+  Color get _white => _scheme.onSurface;
 
-  static const LinearGradient _orangeGradient = LinearGradient(
+  LinearGradient get _orangeGradient => LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFFA94E1D), Color(0xFFC96828), Color(0xFFE6A15A)],
+    colors: [_deepOrange, _orange, _lightOrange],
   );
 
   @override
@@ -93,7 +95,7 @@ class _TaskFormState extends State<TaskForm> {
   void save() {
     if (title.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text('Please enter a task title'),
           backgroundColor: _deepOrange,
         ),
@@ -132,38 +134,38 @@ class _TaskFormState extends State<TaskForm> {
   InputDecoration _inputDecoration(String label, IconData icon) {
     return InputDecoration(
       labelText: label,
-      labelStyle: const TextStyle(
+      labelStyle: TextStyle(
         color: _muted,
         fontSize: 12,
         fontWeight: FontWeight.w600,
       ),
-      floatingLabelStyle: const TextStyle(
+      floatingLabelStyle: TextStyle(
         color: _lightOrange,
         fontSize: 12,
         fontWeight: FontWeight.w700,
       ),
       prefixIcon: Icon(icon, color: _lightOrange, size: 19),
       filled: true,
-      fillColor: const Color(0xFF170F0B),
+      fillColor: _scheme.surfaceContainerLowest,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(13),
         borderSide: BorderSide(
-          color: const Color(0xFF80502F).withValues(alpha: 0.4),
+          color: _scheme.outline.withValues(alpha: 0.45),
           width: 0.8,
         ),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(13),
-        borderSide: const BorderSide(color: _lightOrange, width: 1.5),
+        borderSide: BorderSide(color: _lightOrange, width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(13),
-        borderSide: const BorderSide(color: Colors.redAccent),
+        borderSide: BorderSide(color: Colors.redAccent),
       ),
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(13),
-        borderSide: const BorderSide(color: Colors.redAccent, width: 1.4),
+        borderSide: BorderSide(color: Colors.redAccent, width: 1.4),
       ),
     );
   }
@@ -189,7 +191,7 @@ class _TaskFormState extends State<TaskForm> {
           ],
           Text(
             text.toUpperCase(),
-            style: const TextStyle(
+            style: TextStyle(
               color: _lightOrange,
               fontSize: 11,
               fontWeight: FontWeight.w900,
@@ -236,7 +238,7 @@ class _TaskFormState extends State<TaskForm> {
       backgroundColor: _surface,
       selectedColor: _lightOrange,
       side: BorderSide(
-        color: selected ? _lightOrange : const Color(0xFF49301E),
+        color: selected ? _lightOrange : _scheme.outline,
         width: selected ? 1.2 : 0.8,
       ),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
@@ -259,20 +261,20 @@ class _TaskFormState extends State<TaskForm> {
         curve: Curves.easeInOut,
         decoration: BoxDecoration(
           gradient: selected
-              ? const LinearGradient(
+              ? LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: [
-                    Color(0xFF59321D),
-                    Color(0xFF382216),
-                    Color(0xFF21140F),
+                    _scheme.primaryContainer,
+                    _scheme.surfaceContainerHigh,
+                    _scheme.surface,
                   ],
                 )
               : null,
           color: selected ? null : _surface,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: selected ? _lightOrange : const Color(0xFF49301E),
+            color: selected ? _lightOrange : _scheme.outline,
             width: selected ? 1.3 : 0.8,
           ),
           boxShadow: selected
@@ -320,14 +322,10 @@ class _TaskFormState extends State<TaskForm> {
   Widget _darkPanel({required Widget child}) {
     return Container(
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF352116), Color(0xFF1B100B)],
-        ),
+        color: _scheme.surfaceContainerHigh,
         borderRadius: BorderRadius.circular(13),
         border: Border.all(
-          color: const Color(0xFF9A542B).withValues(alpha: 0.45),
+          color: _scheme.outline.withValues(alpha: 0.55),
           width: 0.8,
         ),
         boxShadow: [
@@ -347,14 +345,10 @@ class _TaskFormState extends State<TaskForm> {
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF302016), Color(0xFF21140F), Color(0xFF190F0B)],
-        ),
+        color: _scheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: const Color(0xFF80502F).withValues(alpha: 0.55),
+          color: _scheme.outline.withValues(alpha: 0.55),
           width: 0.9,
         ),
         boxShadow: [
@@ -422,13 +416,7 @@ class _TaskFormState extends State<TaskForm> {
       borderRadius: const BorderRadius.vertical(top: Radius.circular(25)),
       child: Container(
         height: MediaQuery.of(context).size.height * .93,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFF21140F), Color(0xFF120B08), Color(0xFF0D0806)],
-          ),
-        ),
+        decoration: BoxDecoration(color: _scheme.surface),
         child: Stack(
           children: [
             Positioned(
@@ -446,744 +434,709 @@ class _TaskFormState extends State<TaskForm> {
               right: -100,
               child: _glowOrb(size: 280, color: _lightOrange),
             ),
-            Theme(
-              data: Theme.of(context).copyWith(
-                brightness: Brightness.dark,
-                scaffoldBackgroundColor: _black,
-                colorScheme: const ColorScheme.dark(
-                  primary: _orange,
-                  onPrimary: Colors.black,
-                  secondary: _lightOrange,
-                  onSecondary: Colors.black,
-                  surface: _surface,
-                  onSurface: _white,
-                ),
-                checkboxTheme: CheckboxThemeData(
-                  fillColor: WidgetStateProperty.resolveWith((states) {
-                    if (states.contains(WidgetState.selected)) {
-                      return _lightOrange;
-                    }
-                    return _surfaceLight;
-                  }),
-                  checkColor: const WidgetStatePropertyAll(Colors.black),
-                  side: const BorderSide(color: _orange),
-                ),
-              ),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 720),
-                  child: SingleChildScrollView(
-                    padding: EdgeInsets.fromLTRB(
-                      horizontalPadding,
-                      12,
-                      horizontalPadding,
-                      MediaQuery.of(context).viewInsets.bottom + 18,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Center(
-                          child: Container(
-                            width: 38,
-                            height: 4,
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.25),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 720),
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.fromLTRB(
+                    horizontalPadding,
+                    12,
+                    horizontalPadding,
+                    MediaQuery.of(context).viewInsets.bottom + 18,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 38,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.25),
+                            borderRadius: BorderRadius.circular(10),
                           ),
                         ),
-                        const SizedBox(height: 20),
+                      ),
+                      const SizedBox(height: 20),
 
-                        Row(
-                          children: [
-                            Container(
-                              width: 46,
-                              height: 46,
-                              decoration: BoxDecoration(
-                                gradient: _orangeGradient,
-                                borderRadius: BorderRadius.circular(14),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: _orange.withValues(alpha: 0.35),
-                                    blurRadius: 20,
-                                    spreadRadius: 1,
-                                    offset: const Offset(0, 5),
-                                  ),
-                                  BoxShadow(
-                                    color: _lightOrange.withValues(alpha: 0.12),
-                                    blurRadius: 30,
-                                  ),
-                                ],
-                              ),
-                              child: Icon(
-                                editing
-                                    ? Icons.edit_note_rounded
-                                    : Icons.add_task_rounded,
-                                color: _black,
-                                size: 26,
-                              ),
-                            ),
-                            const SizedBox(width: 13),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  ShaderMask(
-                                    blendMode: BlendMode.srcIn,
-                                    shaderCallback: (bounds) =>
-                                        _orangeGradient.createShader(bounds),
-                                    child: Text(
-                                      editing ? 'Edit Task' : 'Create Task',
-                                      style: const TextStyle(
-                                        fontSize: 23,
-                                        fontWeight: FontWeight.w900,
-                                        color: Colors.white,
-                                        letterSpacing: -0.5,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 3),
-                                  Text(
-                                    editing ? 'REFINE YOUR TASK DETAILS' : 'PLAN IT. PRIORITISE IT. COMPLETE IT.',
-                                    style: const TextStyle(
-                                      color: _muted,
-                                      fontSize: 8,
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: 1.1,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            IconButton(
-                              onPressed: () => Navigator.pop(context),
-                              tooltip: 'Close',
-                              icon: const Icon(
-                                Icons.close_rounded,
-                                color: _muted,
-                                size: 21,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 22),
-
-                        _panel(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _sectionTitle('Task details'),
-                              TextField(
-                                key: const ValueKey('task-title-input'),
-                                controller: title,
-                                style: const TextStyle(
-                                  color: _white,
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                                cursorColor: _lightOrange,
-                                textCapitalization:
-                                    TextCapitalization.sentences,
-                                decoration: _inputDecoration(
-                                  'Task title',
-                                  Icons.task_alt_rounded,
-                                ),
-                              ),
-                              const SizedBox(height: 11),
-                              TextField(
-                                controller: description,
-                                maxLines: 3,
-                                minLines: 2,
-                                style: const TextStyle(
-                                  color: _white,
-                                  fontSize: 13,
-                                ),
-                                cursorColor: _lightOrange,
-                                textCapitalization:
-                                    TextCapitalization.sentences,
-                                decoration: _inputDecoration(
-                                  'Description (optional)',
-                                  Icons.notes_rounded,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 13),
-
-                        _panel(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _sectionTitle('Priority'),
-                              _buildGrid(
-                                columns: columns,
-                                ratio: 2.1,
-                                children: Priority.values.map((p) {
-                                  return _choiceChip(
-                                    label: priorityName(p),
-                                    selected: priority == p,
-                                    onTap: () {
-                                      setState(() => priority = p);
-                                    },
-                                  );
-                                }).toList(),
-                              ),
-                              const SizedBox(height: 15),
-                              _sectionTitle('Category'),
-                              _buildGrid(
-                                columns: categoryColumns,
-                                ratio: 2.3,
-                                children: Category.values.map((c) {
-                                  return _choiceChip(
-                                    label: categoryName(c),
-                                    selected: category == c,
-                                    onTap: () {
-                                      setState(() => category = c);
-                                    },
-                                  );
-                                }).toList(),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 13),
-
-                        _panel(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _sectionTitle('Task options'),
-                              _buildGrid(
-                                columns: 3,
-                                ratio: isMobile ? 1.15 : 1.6,
-                                children: [
-                                  _optionCard(
-                                    'Important',
-                                    Icons.star_rounded,
-                                    important,
-                                    () {
-                                      setState(() {
-                                        important = !important;
-                                      });
-                                    },
-                                  ),
-                                  _optionCard(
-                                    'Pinned',
-                                    Icons.push_pin_rounded,
-                                    pinned,
-                                    () {
-                                      setState(() {
-                                        pinned = !pinned;
-                                      });
-                                    },
-                                  ),
-                                  _optionCard(
-                                    'Completed',
-                                    Icons.check_circle_rounded,
-                                    done,
-                                    () {
-                                      setState(() {
-                                        done = !done;
-                                      });
-                                    },
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 13),
-
-                        _panel(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _sectionTitle('Completion date'),
-                              InkWell(
-                                onTap: () async {
-                                  final date = await widget.pickDate(due);
-                                  if (date != null) {
-                                    setState(() => due = date);
-                                  }
-                                },
-                                borderRadius: BorderRadius.circular(12),
-                                child: _darkPanel(
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 13,
-                                      vertical: 8,
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        Container(
-                                          width: 36,
-                                          height: 36,
-                                          decoration: BoxDecoration(
-                                            gradient: LinearGradient(
-                                              colors: [
-                                                _orange.withValues(alpha: 0.22),
-                                                _deepOrange.withValues(
-                                                  alpha: 0.08,
-                                                ),
-                                              ],
-                                            ),
-                                            borderRadius: BorderRadius.circular(
-                                              10,
-                                            ),
-                                          ),
-                                          child: const Icon(
-                                            Icons.calendar_month_rounded,
-                                            color: _lightOrange,
-                                            size: 19,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 11),
-                                        Expanded(
-                                          child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              Text(
-                                                due == null
-                                                    ? 'Choose a due date'
-                                                    : widget.dateText(due!),
-                                                style: const TextStyle(
-                                                  color: _white,
-                                                  fontSize: 12,
-                                                  fontWeight: FontWeight.w700,
-                                                ),
-                                              ),
-                                              const SizedBox(height: 3),
-                                              Text(
-                                                due == null
-                                                    ? 'No date selected'
-                                                    : 'Tap to change date',
-                                                style: const TextStyle(
-                                                  color: _muted,
-                                                  fontSize: 9,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                        if (due != null)
-                                          IconButton(
-                                            onPressed: () {
-                                              setState(() => due = null);
-                                            },
-                                            icon: const Icon(
-                                              Icons.close_rounded,
-                                              color: _lightOrange,
-                                              size: 18,
-                                            ),
-                                          )
-                                        else
-                                          const Icon(
-                                            Icons.arrow_forward_ios_rounded,
-                                            color: _lightOrange,
-                                            size: 14,
-                                          ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              if (due != null)
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 9),
-                                  child: Row(
-                                    children: [
-                                      Icon(
-                                        widget.daysLeft(due!) < 0
-                                            ? Icons.warning_amber_rounded
-                                            : Icons.event_available_rounded,
-                                        size: 14,
-                                        color: widget.daysLeft(due!) < 0
-                                            ? Colors.redAccent
-                                            : _lightOrange,
-                                      ),
-                                      const SizedBox(width: 6),
-                                      Text(
-                                        widget.daysLeft(due!) < 0
-                                            ? 'Overdue by ${widget.daysLeft(due!).abs()} days'
-                                            : widget.daysLeft(due!) == 0
-                                            ? 'Due today'
-                                            : '${widget.daysLeft(due!)} days remaining',
-                                        style: TextStyle(
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.w800,
-                                          color: widget.daysLeft(due!) < 0
-                                              ? Colors.redAccent
-                                              : _lightOrange,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 13),
-
-                        _panel(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _sectionTitle('Repeat'),
-                              _buildGrid(
-                                columns: columns,
-                                ratio: 2.1,
-                                children: Repeat.values.map((r) {
-                                  return _choiceChip(
-                                    label: repeatName(r),
-                                    selected: repeat == r,
-                                    onTap: () {
-                                      setState(() => repeat = r);
-                                    },
-                                  );
-                                }).toList(),
-                              ),
-                              const SizedBox(height: 15),
-                              _sectionTitle('Estimated time'),
-                              _buildGrid(
-                                columns: 4,
-                                ratio: 2.0,
-                                children: [15, 30, 60, 120].map((m) {
-                                  final selected = estimatedMinutes == m;
-
-                                  return InkWell(
-                                    onTap: () {
-                                      setState(() {
-                                        estimatedMinutes = m;
-                                      });
-                                    },
-                                    borderRadius: BorderRadius.circular(10),
-                                    child: AnimatedContainer(
-                                      duration: const Duration(
-                                        milliseconds: 220,
-                                      ),
-                                      alignment: Alignment.center,
-                                      decoration: BoxDecoration(
-                                        gradient: selected
-                                            ? _orangeGradient
-                                            : null,
-                                        color: selected ? null : _surface,
-                                        borderRadius: BorderRadius.circular(10),
-                                        border: Border.all(
-                                          color: selected
-                                              ? _lightOrange
-                                              : const Color(0xFF49301E),
-                                        ),
-                                        boxShadow: selected
-                                            ? [
-                                                BoxShadow(
-                                                  color: _orange.withValues(
-                                                    alpha: 0.2,
-                                                  ),
-                                                  blurRadius: 12,
-                                                ),
-                                              ]
-                                            : null,
-                                      ),
-                                      child: Text(
-                                        m < 60 ? '$m min' : '${m ~/ 60} hr',
-                                        style: TextStyle(
-                                          color: selected ? _black : _white,
-                                          fontWeight: FontWeight.w900,
-                                          fontSize: 11,
-                                        ),
-                                      ),
-                                    ),
-                                  );
-                                }).toList(),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 13),
-
-                        _panel(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _sectionTitle('Task colour'),
-                              GridView.builder(
-                                shrinkWrap: true,
-                                physics: const NeverScrollableScrollPhysics(),
-                                itemCount: widget.taskColors.length,
-                                gridDelegate:
-                                    const SliverGridDelegateWithFixedCrossAxisCount(
-                                      crossAxisCount: 6,
-                                      crossAxisSpacing: 10,
-                                      mainAxisSpacing: 10,
-                                      childAspectRatio: 1.7,
-                                    ),
-                                itemBuilder: (_, i) {
-                                  final selected = colorIndex == i;
-
-                                  return InkWell(
-                                    onTap: () {
-                                      setState(() => colorIndex = i);
-                                    },
-                                    borderRadius: BorderRadius.circular(30),
-                                    child: Center(
-                                      child: AnimatedContainer(
-                                        duration: const Duration(
-                                          milliseconds: 220,
-                                        ),
-                                        width: selected ? 30 : 25,
-                                        height: selected ? 30 : 25,
-                                        decoration: BoxDecoration(
-                                          color: widget.taskColors[i],
-                                          shape: BoxShape.circle,
-                                          border: Border.all(
-                                            color: selected
-                                                ? _lightOrange
-                                                : Colors.white24,
-                                            width: selected ? 2.5 : 1,
-                                          ),
-                                          boxShadow: selected
-                                              ? [
-                                                  BoxShadow(
-                                                    color: _orange.withValues(
-                                                      alpha: 0.45,
-                                                    ),
-                                                    blurRadius: 13,
-                                                    spreadRadius: 1,
-                                                  ),
-                                                ]
-                                              : null,
-                                        ),
-                                        child: selected
-                                            ? const Icon(
-                                                Icons.check_rounded,
-                                                size: 16,
-                                                color: Colors.black,
-                                              )
-                                            : null,
-                                      ),
-                                    ),
-                                  );
-                                },
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 13),
-
-                        _panel(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Expanded(child: _sectionTitle('Subtasks')),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 9,
-                                      vertical: 4,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      gradient: LinearGradient(
-                                        colors: [
-                                          _orange.withValues(alpha: 0.2),
-                                          _deepOrange.withValues(alpha: 0.08),
-                                        ],
-                                      ),
-                                      borderRadius: BorderRadius.circular(20),
-                                      border: Border.all(
-                                        color: _orange.withValues(alpha: 0.25),
-                                      ),
-                                    ),
-                                    child: Text(
-                                      '${subtasks.length} ITEMS',
-                                      style: const TextStyle(
-                                        color: _lightOrange,
-                                        fontSize: 8,
-                                        fontWeight: FontWeight.w900,
-                                        letterSpacing: 0.7,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: TextField(
-                                      controller: sub,
-                                      style: const TextStyle(
-                                        color: _white,
-                                        fontSize: 12,
-                                      ),
-                                      cursorColor: _lightOrange,
-                                      textCapitalization:
-                                          TextCapitalization.sentences,
-                                      onSubmitted: (_) => _addSubtask(),
-                                      decoration: _inputDecoration(
-                                        'Add a subtask',
-                                        Icons.subdirectory_arrow_right_rounded,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Container(
-                                    height: 48,
-                                    width: 48,
-                                    decoration: BoxDecoration(
-                                      gradient: _orangeGradient,
-                                      borderRadius: BorderRadius.circular(12),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: _orange.withValues(alpha: 0.3),
-                                          blurRadius: 12,
-                                          offset: const Offset(0, 4),
-                                        ),
-                                      ],
-                                    ),
-                                    child: IconButton(
-                                      onPressed: _addSubtask,
-                                      icon: const Icon(
-                                        Icons.add_rounded,
-                                        color: _black,
-                                        size: 23,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              if (subtasks.isNotEmpty) ...[
-                                const SizedBox(height: 10),
-                                ...List.generate(subtasks.length, (i) {
-                                  final s = subtasks[i];
-
-                                  return Container(
-                                    margin: const EdgeInsets.only(bottom: 6),
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 7,
-                                      vertical: 3,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      gradient: const LinearGradient(
-                                        colors: [
-                                          Color(0xFF2C1A12),
-                                          Color(0xFF1B100B),
-                                        ],
-                                      ),
-                                      borderRadius: BorderRadius.circular(10),
-                                      border: Border.all(
-                                        color: const Color(0xFF49301E),
-                                      ),
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        Checkbox(
-                                          value: s.done,
-                                          onChanged: (v) {
-                                            setState(() {
-                                              subtasks[i] = subtasks[i]
-                                                  .copyWith(done: v ?? false);
-                                            });
-                                          },
-                                        ),
-                                        Expanded(
-                                          child: Text(
-                                            s.title,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                              color: s.done ? _muted : _white,
-                                              fontSize: 11,
-                                              decoration: s.done
-                                                  ? TextDecoration.lineThrough
-                                                  : null,
-                                            ),
-                                          ),
-                                        ),
-                                        IconButton(
-                                          constraints: const BoxConstraints(
-                                            minWidth: 32,
-                                            minHeight: 32,
-                                          ),
-                                          padding: EdgeInsets.zero,
-                                          onPressed: () {
-                                            setState(() {
-                                              subtasks.removeAt(i);
-                                            });
-                                          },
-                                          icon: const Icon(
-                                            Icons.close_rounded,
-                                            size: 17,
-                                            color: _muted,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  );
-                                }),
-                              ],
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 19),
-
-                        SizedBox(
-                          width: double.infinity,
-                          height: 53,
-                          child: DecoratedBox(
+                      Row(
+                        children: [
+                          Container(
+                            width: 46,
+                            height: 46,
                             decoration: BoxDecoration(
                               gradient: _orangeGradient,
                               borderRadius: BorderRadius.circular(14),
                               boxShadow: [
                                 BoxShadow(
-                                  color: _orange.withValues(alpha: 0.32),
+                                  color: _orange.withValues(alpha: 0.35),
                                   blurRadius: 20,
-                                  spreadRadius: 0.5,
+                                  spreadRadius: 1,
                                   offset: const Offset(0, 5),
                                 ),
                                 BoxShadow(
-                                  color: _lightOrange.withValues(alpha: 0.1),
-                                  blurRadius: 28,
+                                  color: _lightOrange.withValues(alpha: 0.12),
+                                  blurRadius: 30,
                                 ),
                               ],
                             ),
-                            child: ElevatedButton(
-                              onPressed: save,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.transparent,
-                                foregroundColor: _black,
-                                shadowColor: Colors.transparent,
-                                elevation: 0,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    editing
-                                        ? Icons.check_circle_outline_rounded
-                                        : Icons.add_task_rounded,
-                                    size: 19,
-                                  ),
-                                  const SizedBox(width: 9),
-                                  Text(
-                                    editing ? 'SAVE CHANGES' : 'CREATE TASK',
-                                    style: const TextStyle(
-                                      fontSize: 12,
+                            child: Icon(
+                              editing
+                                  ? Icons.edit_note_rounded
+                                  : Icons.add_task_rounded,
+                              color: _black,
+                              size: 26,
+                            ),
+                          ),
+                          const SizedBox(width: 13),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                ShaderMask(
+                                  blendMode: BlendMode.srcIn,
+                                  shaderCallback: (bounds) =>
+                                      _orangeGradient.createShader(bounds),
+                                  child: Text(
+                                    editing ? 'Edit Task' : 'Create Task',
+                                    style: TextStyle(
+                                      fontSize: 23,
                                       fontWeight: FontWeight.w900,
-                                      letterSpacing: 1.2,
+                                      color: Colors.white,
+                                      letterSpacing: -0.5,
                                     ),
                                   ),
-                                ],
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  editing
+                                      ? 'REFINE YOUR TASK DETAILS'
+                                      : 'PLAN IT. PRIORITISE IT. COMPLETE IT.',
+                                  style: TextStyle(
+                                    color: _muted,
+                                    fontSize: 8,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 1.1,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          IconButton(
+                            onPressed: () => Navigator.pop(context),
+                            tooltip: 'Close',
+                            icon: Icon(
+                              Icons.close_rounded,
+                              color: _muted,
+                              size: 21,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 22),
+
+                      _panel(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _sectionTitle('Task details'),
+                            TextField(
+                              key: const ValueKey('task-title-input'),
+                              controller: title,
+                              style: TextStyle(
+                                color: _white,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
                               ),
+                              cursorColor: _lightOrange,
+                              textCapitalization: TextCapitalization.sentences,
+                              decoration: _inputDecoration(
+                                'Task title',
+                                Icons.task_alt_rounded,
+                              ),
+                            ),
+                            const SizedBox(height: 11),
+                            TextField(
+                              controller: description,
+                              maxLines: 3,
+                              minLines: 2,
+                              style: TextStyle(color: _white, fontSize: 13),
+                              cursorColor: _lightOrange,
+                              textCapitalization: TextCapitalization.sentences,
+                              decoration: _inputDecoration(
+                                'Description (optional)',
+                                Icons.notes_rounded,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 13),
+
+                      _panel(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _sectionTitle('Priority'),
+                            _buildGrid(
+                              columns: columns,
+                              ratio: 2.1,
+                              children: Priority.values.map((p) {
+                                return _choiceChip(
+                                  label: priorityName(p),
+                                  selected: priority == p,
+                                  onTap: () {
+                                    setState(() => priority = p);
+                                  },
+                                );
+                              }).toList(),
+                            ),
+                            const SizedBox(height: 15),
+                            _sectionTitle('Category'),
+                            _buildGrid(
+                              columns: categoryColumns,
+                              ratio: 2.3,
+                              children: Category.values.map((c) {
+                                return _choiceChip(
+                                  label: categoryName(c),
+                                  selected: category == c,
+                                  onTap: () {
+                                    setState(() => category = c);
+                                  },
+                                );
+                              }).toList(),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 13),
+
+                      _panel(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _sectionTitle('Task options'),
+                            _buildGrid(
+                              columns: 3,
+                              ratio: isMobile ? 1.15 : 1.6,
+                              children: [
+                                _optionCard(
+                                  'Important',
+                                  Icons.star_rounded,
+                                  important,
+                                  () {
+                                    setState(() {
+                                      important = !important;
+                                    });
+                                  },
+                                ),
+                                _optionCard(
+                                  'Pinned',
+                                  Icons.push_pin_rounded,
+                                  pinned,
+                                  () {
+                                    setState(() {
+                                      pinned = !pinned;
+                                    });
+                                  },
+                                ),
+                                _optionCard(
+                                  'Completed',
+                                  Icons.check_circle_rounded,
+                                  done,
+                                  () {
+                                    setState(() {
+                                      done = !done;
+                                    });
+                                  },
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 13),
+
+                      _panel(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _sectionTitle('Completion date'),
+                            InkWell(
+                              onTap: () async {
+                                final date = await widget.pickDate(due);
+                                if (date != null) {
+                                  setState(() => due = date);
+                                }
+                              },
+                              borderRadius: BorderRadius.circular(12),
+                              child: _darkPanel(
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 13,
+                                    vertical: 8,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Container(
+                                        width: 36,
+                                        height: 36,
+                                        decoration: BoxDecoration(
+                                          gradient: LinearGradient(
+                                            colors: [
+                                              _orange.withValues(alpha: 0.22),
+                                              _deepOrange.withValues(
+                                                alpha: 0.08,
+                                              ),
+                                            ],
+                                          ),
+                                          borderRadius: BorderRadius.circular(
+                                            10,
+                                          ),
+                                        ),
+                                        child: Icon(
+                                          Icons.calendar_month_rounded,
+                                          color: _lightOrange,
+                                          size: 19,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 11),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              due == null
+                                                  ? 'Choose a due date'
+                                                  : widget.dateText(due!),
+                                              style: TextStyle(
+                                                color: _white,
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 3),
+                                            Text(
+                                              due == null
+                                                  ? 'No date selected'
+                                                  : 'Tap to change date',
+                                              style: TextStyle(
+                                                color: _muted,
+                                                fontSize: 9,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      if (due != null)
+                                        IconButton(
+                                          onPressed: () {
+                                            setState(() => due = null);
+                                          },
+                                          icon: Icon(
+                                            Icons.close_rounded,
+                                            color: _lightOrange,
+                                            size: 18,
+                                          ),
+                                        )
+                                      else
+                                        Icon(
+                                          Icons.arrow_forward_ios_rounded,
+                                          color: _lightOrange,
+                                          size: 14,
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                            if (due != null)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 9),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      widget.daysLeft(due!) < 0
+                                          ? Icons.warning_amber_rounded
+                                          : Icons.event_available_rounded,
+                                      size: 14,
+                                      color: widget.daysLeft(due!) < 0
+                                          ? Colors.redAccent
+                                          : _lightOrange,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      widget.daysLeft(due!) < 0
+                                          ? 'Overdue by ${widget.daysLeft(due!).abs()} days'
+                                          : widget.daysLeft(due!) == 0
+                                          ? 'Due today'
+                                          : '${widget.daysLeft(due!)} days remaining',
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w800,
+                                        color: widget.daysLeft(due!) < 0
+                                            ? Colors.redAccent
+                                            : _lightOrange,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 13),
+
+                      _panel(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _sectionTitle('Repeat'),
+                            _buildGrid(
+                              columns: columns,
+                              ratio: 2.1,
+                              children: Repeat.values.map((r) {
+                                return _choiceChip(
+                                  label: repeatName(r),
+                                  selected: repeat == r,
+                                  onTap: () {
+                                    setState(() => repeat = r);
+                                  },
+                                );
+                              }).toList(),
+                            ),
+                            const SizedBox(height: 15),
+                            _sectionTitle('Estimated time'),
+                            _buildGrid(
+                              columns: 4,
+                              ratio: 2.0,
+                              children: [15, 30, 60, 120].map((m) {
+                                final selected = estimatedMinutes == m;
+
+                                return InkWell(
+                                  onTap: () {
+                                    setState(() {
+                                      estimatedMinutes = m;
+                                    });
+                                  },
+                                  borderRadius: BorderRadius.circular(10),
+                                  child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 220),
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      gradient: selected
+                                          ? _orangeGradient
+                                          : null,
+                                      color: selected ? null : _surface,
+                                      borderRadius: BorderRadius.circular(10),
+                                      border: Border.all(
+                                        color: selected
+                                            ? _lightOrange
+                                            : _scheme.outline,
+                                      ),
+                                      boxShadow: selected
+                                          ? [
+                                              BoxShadow(
+                                                color: _orange.withValues(
+                                                  alpha: 0.2,
+                                                ),
+                                                blurRadius: 12,
+                                              ),
+                                            ]
+                                          : null,
+                                    ),
+                                    child: Text(
+                                      m < 60 ? '$m min' : '${m ~/ 60} hr',
+                                      style: TextStyle(
+                                        color: selected ? _black : _white,
+                                        fontWeight: FontWeight.w900,
+                                        fontSize: 11,
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              }).toList(),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 13),
+
+                      _panel(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _sectionTitle('Task colour'),
+                            GridView.builder(
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              itemCount: widget.taskColors.length,
+                              gridDelegate:
+                                  const SliverGridDelegateWithFixedCrossAxisCount(
+                                    crossAxisCount: 6,
+                                    crossAxisSpacing: 10,
+                                    mainAxisSpacing: 10,
+                                    childAspectRatio: 1.7,
+                                  ),
+                              itemBuilder: (_, i) {
+                                final selected = colorIndex == i;
+
+                                return InkWell(
+                                  onTap: () {
+                                    setState(() => colorIndex = i);
+                                  },
+                                  borderRadius: BorderRadius.circular(30),
+                                  child: Center(
+                                    child: AnimatedContainer(
+                                      duration: const Duration(
+                                        milliseconds: 220,
+                                      ),
+                                      width: selected ? 30 : 25,
+                                      height: selected ? 30 : 25,
+                                      decoration: BoxDecoration(
+                                        color: widget.taskColors[i],
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: selected
+                                              ? _lightOrange
+                                              : Colors.white24,
+                                          width: selected ? 2.5 : 1,
+                                        ),
+                                        boxShadow: selected
+                                            ? [
+                                                BoxShadow(
+                                                  color: _orange.withValues(
+                                                    alpha: 0.45,
+                                                  ),
+                                                  blurRadius: 13,
+                                                  spreadRadius: 1,
+                                                ),
+                                              ]
+                                            : null,
+                                      ),
+                                      child: selected
+                                          ? Icon(
+                                              Icons.check_rounded,
+                                              size: 16,
+                                              color: Colors.black,
+                                            )
+                                          : null,
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 13),
+
+                      _panel(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(child: _sectionTitle('Subtasks')),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 9,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      colors: [
+                                        _orange.withValues(alpha: 0.2),
+                                        _deepOrange.withValues(alpha: 0.08),
+                                      ],
+                                    ),
+                                    borderRadius: BorderRadius.circular(20),
+                                    border: Border.all(
+                                      color: _orange.withValues(alpha: 0.25),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    '${subtasks.length} ITEMS',
+                                    style: TextStyle(
+                                      color: _lightOrange,
+                                      fontSize: 8,
+                                      fontWeight: FontWeight.w900,
+                                      letterSpacing: 0.7,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: TextField(
+                                    controller: sub,
+                                    style: TextStyle(
+                                      color: _white,
+                                      fontSize: 12,
+                                    ),
+                                    cursorColor: _lightOrange,
+                                    textCapitalization:
+                                        TextCapitalization.sentences,
+                                    onSubmitted: (_) => _addSubtask(),
+                                    decoration: _inputDecoration(
+                                      'Add a subtask',
+                                      Icons.subdirectory_arrow_right_rounded,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Container(
+                                  height: 48,
+                                  width: 48,
+                                  decoration: BoxDecoration(
+                                    gradient: _orangeGradient,
+                                    borderRadius: BorderRadius.circular(12),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: _orange.withValues(alpha: 0.3),
+                                        blurRadius: 12,
+                                        offset: const Offset(0, 4),
+                                      ),
+                                    ],
+                                  ),
+                                  child: IconButton(
+                                    onPressed: _addSubtask,
+                                    icon: Icon(
+                                      Icons.add_rounded,
+                                      color: _black,
+                                      size: 23,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            if (subtasks.isNotEmpty) ...[
+                              const SizedBox(height: 10),
+                              ...List.generate(subtasks.length, (i) {
+                                final s = subtasks[i];
+
+                                return Container(
+                                  margin: const EdgeInsets.only(bottom: 6),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 7,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: _scheme.surfaceContainerHigh,
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(color: _scheme.outline),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Checkbox(
+                                        value: s.done,
+                                        onChanged: (v) {
+                                          setState(() {
+                                            subtasks[i] = subtasks[i].copyWith(
+                                              done: v ?? false,
+                                            );
+                                          });
+                                        },
+                                      ),
+                                      Expanded(
+                                        child: Text(
+                                          s.title,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            color: s.done ? _muted : _white,
+                                            fontSize: 11,
+                                            decoration: s.done
+                                                ? TextDecoration.lineThrough
+                                                : null,
+                                          ),
+                                        ),
+                                      ),
+                                      IconButton(
+                                        constraints: const BoxConstraints(
+                                          minWidth: 32,
+                                          minHeight: 32,
+                                        ),
+                                        padding: EdgeInsets.zero,
+                                        onPressed: () {
+                                          setState(() {
+                                            subtasks.removeAt(i);
+                                          });
+                                        },
+                                        icon: Icon(
+                                          Icons.close_rounded,
+                                          size: 17,
+                                          color: _muted,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              }),
+                            ],
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 19),
+
+                      SizedBox(
+                        width: double.infinity,
+                        height: 53,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: _orangeGradient,
+                            borderRadius: BorderRadius.circular(14),
+                            boxShadow: [
+                              BoxShadow(
+                                color: _orange.withValues(alpha: 0.32),
+                                blurRadius: 20,
+                                spreadRadius: 0.5,
+                                offset: const Offset(0, 5),
+                              ),
+                              BoxShadow(
+                                color: _lightOrange.withValues(alpha: 0.1),
+                                blurRadius: 28,
+                              ),
+                            ],
+                          ),
+                          child: ElevatedButton(
+                            onPressed: save,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.transparent,
+                              foregroundColor: _black,
+                              shadowColor: Colors.transparent,
+                              elevation: 0,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  editing
+                                      ? Icons.check_circle_outline_rounded
+                                      : Icons.add_task_rounded,
+                                  size: 19,
+                                ),
+                                const SizedBox(width: 9),
+                                Text(
+                                  editing ? 'SAVE CHANGES' : 'CREATE TASK',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: 1.2,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ),
-                        const SizedBox(height: 12),
-                      ],
-                    ),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
                   ),
                 ),
               ),

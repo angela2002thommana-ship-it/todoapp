@@ -9,13 +9,6 @@ import '../services/assistant_action_handler.dart';
 import '../services/assistant_controller.dart';
 import '../services/speech_service.dart';
 
-const Color _background = Color(0xFF050505);
-const Color _surface = Color(0xFF111111);
-const Color _surfaceLight = Color(0xFF1B1713);
-const Color _orange = Color(0xFFFF8C32);
-const Color _gold = Color(0xFFFFC078);
-const Color _muted = Color(0xFF9A9189);
-
 class AssistantScreen extends StatefulWidget {
   const AssistantScreen({super.key});
 
@@ -35,6 +28,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
   bool _isLoading = false;
   bool _isListening = false;
 
+  String _loadingMessage = 'Processing your request...';
   String _speechBaseText = '';
 
   static const List<String> _suggestionLabels = [
@@ -139,10 +133,15 @@ class _AssistantScreenState extends State<AssistantScreen> {
   }
 
   void _showMessage(String message) {
+    final scheme = Theme.of(context).colorScheme;
+
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(message),
-        backgroundColor: const Color(0xFF38200F),
+        content: Text(
+          message,
+          style: TextStyle(color: scheme.onInverseSurface),
+        ),
+        backgroundColor: scheme.inverseSurface,
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -163,11 +162,10 @@ class _AssistantScreenState extends State<AssistantScreen> {
 
     setState(() {
       _isListening = false;
-
       _messages.add(_ChatMessage(text: message, isUser: true));
-
       _messageController.clear();
       _isLoading = true;
+      _loadingMessage = 'Checking your request...';
     });
 
     _scrollToBottom();
@@ -176,6 +174,13 @@ class _AssistantScreenState extends State<AssistantScreen> {
       final result = await _controller.processMessage(
         message: message,
         provider: provider,
+        onStatus: (status) {
+          if (!mounted) return;
+
+          setState(() {
+            _loadingMessage = status;
+          });
+        },
       );
 
       if (!mounted) return;
@@ -200,6 +205,8 @@ class _AssistantScreenState extends State<AssistantScreen> {
 
         _isLoading = false;
       });
+
+      debugPrint('Assistant screen error: $error');
     }
 
     _scrollToBottom();
@@ -219,14 +226,17 @@ class _AssistantScreenState extends State<AssistantScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
     return Scaffold(
-      backgroundColor: _background,
+      backgroundColor: scheme.surface,
       appBar: AppBar(
-        backgroundColor: _background,
+        backgroundColor: scheme.surface,
+        foregroundColor: scheme.onSurface,
         elevation: 0,
         leading: IconButton(
           onPressed: () => Navigator.pop(context),
-          icon: const Icon(Icons.arrow_back_rounded, color: _gold),
+          icon: const Icon(Icons.arrow_back_rounded),
         ),
         title: Row(
           children: [
@@ -235,36 +245,41 @@ class _AssistantScreenState extends State<AssistantScreen> {
               width: 38,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                gradient: const LinearGradient(colors: [_orange, _gold]),
+                gradient: LinearGradient(
+                  colors: [scheme.primary, scheme.secondary],
+                ),
                 boxShadow: [
                   BoxShadow(
-                    color: _orange.withValues(alpha: 0.25),
+                    color: scheme.primary.withValues(alpha: 0.25),
                     blurRadius: 14,
                   ),
                 ],
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.auto_awesome_rounded,
-                color: Colors.black,
+                color: scheme.onPrimary,
                 size: 21,
               ),
             ),
             const SizedBox(width: 11),
-            const Column(
+            Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'Task Assistant',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: scheme.onSurface,
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                SizedBox(height: 2),
+                const SizedBox(height: 2),
                 Text(
                   'Your personal productivity companion',
-                  style: TextStyle(color: _muted, fontSize: 10),
+                  style: TextStyle(
+                    color: scheme.onSurfaceVariant,
+                    fontSize: 10,
+                  ),
                 ),
               ],
             ),
@@ -276,18 +291,18 @@ class _AssistantScreenState extends State<AssistantScreen> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
               decoration: BoxDecoration(
-                color: const Color(0xFF18251A),
+                color: Colors.green.withValues(alpha: 0.10),
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(color: Colors.green.withValues(alpha: 0.35)),
               ),
               child: const Row(
                 children: [
-                  Icon(Icons.circle, color: Colors.greenAccent, size: 7),
+                  Icon(Icons.circle, color: Colors.green, size: 7),
                   SizedBox(width: 5),
                   Text(
                     'ONLINE',
                     style: TextStyle(
-                      color: Colors.greenAccent,
+                      color: Colors.green,
                       fontSize: 9,
                       fontWeight: FontWeight.bold,
                     ),
@@ -307,7 +322,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                 gradient: LinearGradient(
                   colors: [
                     Colors.transparent,
-                    _orange.withValues(alpha: 0.5),
+                    scheme.primary.withValues(alpha: 0.5),
                     Colors.transparent,
                   ],
                 ),
@@ -320,7 +335,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                 itemCount: _messages.length + (_isLoading ? 1 : 0),
                 itemBuilder: (context, index) {
                   if (index == _messages.length) {
-                    return const _TypingIndicator();
+                    return _TypingIndicator(message: _loadingMessage);
                   }
 
                   return _MessageBubble(message: _messages[index]);
@@ -328,12 +343,12 @@ class _AssistantScreenState extends State<AssistantScreen> {
               ),
             ),
             if (_isListening)
-              const Padding(
-                padding: EdgeInsets.only(bottom: 9),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 9),
                 child: Text(
                   'Listening... Speak now',
                   style: TextStyle(
-                    color: _gold,
+                    color: scheme.primary,
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                   ),
@@ -348,26 +363,39 @@ class _AssistantScreenState extends State<AssistantScreen> {
   }
 
   Widget _suggestions() {
-    // Always show all four suggestions, even after receiving answers.
+    final scheme = Theme.of(context).colorScheme;
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
       child: Wrap(
         spacing: 8,
         runSpacing: 8,
         children: _suggestionLabels.map((suggestion) {
-          return InkWell(
-            borderRadius: BorderRadius.circular(20),
-            onTap: _isLoading ? null : () => _sendMessage(suggestion),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-              decoration: BoxDecoration(
-                color: _surfaceLight,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: _orange.withValues(alpha: 0.25)),
-              ),
-              child: Text(
-                suggestion,
-                style: const TextStyle(color: _gold, fontSize: 11),
+          return Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(20),
+              onTap: _isLoading ? null : () => _sendMessage(suggestion),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 9,
+                ),
+                decoration: BoxDecoration(
+                  color: scheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: scheme.primary.withValues(alpha: 0.3),
+                  ),
+                ),
+                child: Text(
+                  suggestion,
+                  style: TextStyle(
+                    color: scheme.onPrimaryContainer,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
             ),
           );
@@ -377,11 +405,15 @@ class _AssistantScreenState extends State<AssistantScreen> {
   }
 
   Widget _inputArea() {
+    final scheme = Theme.of(context).colorScheme;
+
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
       decoration: BoxDecoration(
-        color: _surface,
-        border: Border(top: BorderSide(color: _orange.withValues(alpha: 0.2))),
+        color: scheme.surfaceContainerLow,
+        border: Border(
+          top: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.5)),
+        ),
       ),
       child: Row(
         children: [
@@ -393,23 +425,33 @@ class _AssistantScreenState extends State<AssistantScreen> {
               autocorrect: true,
               enableSuggestions: true,
               keyboardType: TextInputType.text,
-              style: const TextStyle(color: Colors.white, fontSize: 14),
+              style: TextStyle(color: scheme.onSurface, fontSize: 14),
+              cursorColor: scheme.primary,
               textInputAction: TextInputAction.send,
               onSubmitted: (_) => _sendMessage(),
               decoration: InputDecoration(
                 hintText: _isListening
                     ? 'Listening to your voice...'
                     : 'Ask your assistant...',
-                hintStyle: const TextStyle(color: _muted, fontSize: 13),
+                hintStyle: TextStyle(
+                  color: scheme.onSurfaceVariant,
+                  fontSize: 13,
+                ),
                 filled: true,
-                fillColor: _surfaceLight,
+                fillColor: scheme.surfaceContainerHighest,
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 17,
                   vertical: 13,
                 ),
-                border: OutlineInputBorder(
+                enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(25),
-                  borderSide: BorderSide.none,
+                  borderSide: BorderSide(
+                    color: scheme.outlineVariant.withValues(alpha: 0.5),
+                  ),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(25),
+                  borderSide: BorderSide(color: scheme.primary, width: 1.5),
                 ),
               ),
             ),
@@ -421,11 +463,11 @@ class _AssistantScreenState extends State<AssistantScreen> {
             width: 44,
             decoration: BoxDecoration(
               color: _isListening
-                  ? Colors.red.withValues(alpha: 0.15)
-                  : _surfaceLight,
+                  ? Colors.red.withValues(alpha: 0.12)
+                  : scheme.surfaceContainerHighest,
               shape: BoxShape.circle,
               border: Border.all(
-                color: _isListening ? Colors.red : _orange,
+                color: _isListening ? Colors.red : scheme.primary,
                 width: 1.2,
               ),
               boxShadow: _isListening
@@ -442,7 +484,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
               onPressed: _toggleListening,
               icon: Icon(
                 _isListening ? Icons.stop_rounded : Icons.mic_rounded,
-                color: _isListening ? Colors.redAccent : _gold,
+                color: _isListening ? Colors.red : scheme.primary,
                 size: 21,
               ),
             ),
@@ -452,22 +494,20 @@ class _AssistantScreenState extends State<AssistantScreen> {
             height: 46,
             width: 46,
             decoration: BoxDecoration(
-              gradient: const LinearGradient(colors: [_orange, _gold]),
+              gradient: LinearGradient(
+                colors: [scheme.primary, scheme.secondary],
+              ),
               borderRadius: BorderRadius.circular(16),
               boxShadow: [
                 BoxShadow(
-                  color: _orange.withValues(alpha: 0.2),
+                  color: scheme.primary.withValues(alpha: 0.2),
                   blurRadius: 12,
                 ),
               ],
             ),
             child: IconButton(
               onPressed: _isLoading ? null : () => _sendMessage(),
-              icon: const Icon(
-                Icons.send_rounded,
-                color: Colors.black,
-                size: 20,
-              ),
+              icon: Icon(Icons.send_rounded, color: scheme.onPrimary, size: 20),
             ),
           ),
         ],
@@ -475,6 +515,10 @@ class _AssistantScreenState extends State<AssistantScreen> {
     );
   }
 }
+
+// --------------------------------------------------
+// CHAT MESSAGE MODEL
+// --------------------------------------------------
 
 class _ChatMessage {
   final String text;
@@ -484,6 +528,10 @@ class _ChatMessage {
   const _ChatMessage({required this.text, required this.isUser, this.result});
 }
 
+// --------------------------------------------------
+// CHAT MESSAGE BUBBLE
+// --------------------------------------------------
+
 class _MessageBubble extends StatelessWidget {
   final _ChatMessage message;
 
@@ -491,6 +539,16 @@ class _MessageBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    final bubbleColor = message.isUser
+        ? scheme.primaryContainer
+        : scheme.surfaceContainerHigh;
+
+    final textColor = message.isUser
+        ? scheme.onPrimaryContainer
+        : scheme.onSurface;
+
     return Align(
       alignment: message.isUser ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
@@ -498,7 +556,7 @@ class _MessageBubble extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 16),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: message.isUser ? const Color(0xFF38200F) : _surfaceLight,
+          color: bubbleColor,
           borderRadius: BorderRadius.only(
             topLeft: const Radius.circular(17),
             topRight: const Radius.circular(17),
@@ -507,24 +565,24 @@ class _MessageBubble extends StatelessWidget {
           ),
           border: Border.all(
             color: message.isUser
-                ? _orange.withValues(alpha: 0.45)
-                : Colors.white.withValues(alpha: 0.07),
+                ? scheme.primary.withValues(alpha: 0.45)
+                : scheme.outlineVariant.withValues(alpha: 0.4),
           ),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (!message.isUser)
-              const Padding(
-                padding: EdgeInsets.only(bottom: 7),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 7),
                 child: Row(
                   children: [
-                    Icon(Icons.auto_awesome, color: _orange, size: 13),
-                    SizedBox(width: 5),
+                    Icon(Icons.auto_awesome, color: scheme.primary, size: 13),
+                    const SizedBox(width: 5),
                     Text(
                       'TASK ASSISTANT',
                       style: TextStyle(
-                        color: _gold,
+                        color: scheme.primary,
                         fontSize: 9,
                         fontWeight: FontWeight.bold,
                         letterSpacing: 1,
@@ -535,11 +593,7 @@ class _MessageBubble extends StatelessWidget {
               ),
             Text(
               message.text,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 13,
-                height: 1.5,
-              ),
+              style: TextStyle(color: textColor, fontSize: 13, height: 1.5),
             ),
             if (message.result?.hasTasks == true) ...[
               const SizedBox(height: 12),
@@ -554,6 +608,10 @@ class _MessageBubble extends StatelessWidget {
   }
 }
 
+// --------------------------------------------------
+// TASK RESULT TILE
+// --------------------------------------------------
+
 class _TaskResultTile extends StatelessWidget {
   final Todo todo;
 
@@ -561,14 +619,16 @@ class _TaskResultTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.only(bottom: 7),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: _background,
+        color: scheme.surface,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: _orange.withValues(alpha: 0.2)),
+        border: Border.all(color: scheme.primary.withValues(alpha: 0.2)),
       ),
       child: Row(
         children: [
@@ -576,7 +636,7 @@ class _TaskResultTile extends StatelessWidget {
             todo.done
                 ? Icons.check_circle_rounded
                 : Icons.radio_button_unchecked_rounded,
-            color: todo.done ? Colors.greenAccent : _orange,
+            color: todo.done ? Colors.green : scheme.primary,
             size: 17,
           ),
           const SizedBox(width: 9),
@@ -584,7 +644,7 @@ class _TaskResultTile extends StatelessWidget {
             child: Text(
               todo.title,
               style: TextStyle(
-                color: todo.done ? _muted : Colors.white,
+                color: todo.done ? scheme.onSurfaceVariant : scheme.onSurface,
                 fontSize: 12,
                 decoration: todo.done
                     ? TextDecoration.lineThrough
@@ -593,11 +653,15 @@ class _TaskResultTile extends StatelessWidget {
             ),
           ),
           if (todo.important)
-            const Icon(Icons.star_rounded, color: _gold, size: 15),
+            Icon(Icons.star_rounded, color: scheme.tertiary, size: 15),
           if (todo.pinned)
-            const Padding(
-              padding: EdgeInsets.only(left: 5),
-              child: Icon(Icons.push_pin_rounded, color: _orange, size: 14),
+            Padding(
+              padding: const EdgeInsets.only(left: 5),
+              child: Icon(
+                Icons.push_pin_rounded,
+                color: scheme.secondary,
+                size: 14,
+              ),
             ),
         ],
       ),
@@ -605,30 +669,49 @@ class _TaskResultTile extends StatelessWidget {
   }
 }
 
+// --------------------------------------------------
+// TYPING INDICATOR
+// --------------------------------------------------
+
 class _TypingIndicator extends StatelessWidget {
-  const _TypingIndicator();
+  final String message;
+
+  const _TypingIndicator({required this.message});
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
     return Align(
       alignment: Alignment.centerLeft,
       child: Container(
-        margin: const EdgeInsets.only(bottom: 15),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
-          color: _surfaceLight,
+          color: scheme.surfaceContainerHigh,
           borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: scheme.outlineVariant.withValues(alpha: 0.35),
+          ),
         ),
-        child: const Row(
+        child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             SizedBox(
-              height: 13,
-              width: 13,
-              child: CircularProgressIndicator(strokeWidth: 2, color: _orange),
+              width: 14,
+              height: 14,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: scheme.primary,
+              ),
             ),
-            SizedBox(width: 10),
-            Text('Thinking...', style: TextStyle(color: _muted, fontSize: 11)),
+            const SizedBox(width: 10),
+            Flexible(
+              child: Text(
+                message,
+                style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
+              ),
+            ),
           ],
         ),
       ),

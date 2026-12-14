@@ -22,23 +22,29 @@ class CalendarPage extends StatefulWidget {
 class _CalendarPageState extends State<CalendarPage> {
   DateTime selected = DateUtils.dateOnly(DateTime.now());
 
-  static const Color _background = Color(0xFF120B08);
-  static const Color _surfaceLight = Color(0xFF2C1A12);
-  static const Color _orange = Color(0xFFC96828);
-  static const Color _deepOrange = Color(0xFFA94E1D);
-  static const Color _lightOrange = Color(0xFFE6A15A);
-  static const Color _text = Color(0xFFF5E6D3);
-  static const Color _muted = Color(0xFFB9A28E);
-  static const Color _black = Color(0xFF120B08);
-  static const Color _completedColor = Color(0xFFE6A15A);
-  static const Color _pendingColor = Color(0xFFC96828);
+  ColorScheme get _scheme => Theme.of(context).colorScheme;
 
-  static const LinearGradient _orangeGradient = LinearGradient(
+  // Main backgrounds
+  Color get _background => _scheme.surface;
+  Color get _surfaceLight => _scheme.surfaceContainerHigh;
+
+  // Theme accent colors
+  Color get _orange => _scheme.primary;
+  Color get _lightOrange => _scheme.secondary;
+  Color get _completedColor => _scheme.tertiary;
+  Color get _pendingColor => _scheme.primary;
+
+  // Text colors
+  Color get _text => _scheme.onSurface;
+  Color get _muted => _scheme.onSurfaceVariant;
+  Color get _black => _scheme.onPrimary;
+
+  // Theme-aware gradient
+  LinearGradient get _orangeGradient => LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [_deepOrange, _orange, _lightOrange],
+    colors: [_scheme.primary, _scheme.secondary, _scheme.tertiary],
   );
-
   static const List<String> _months = [
     'January',
     'February',
@@ -193,18 +199,14 @@ class _CalendarPageState extends State<CalendarPage> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(
-                      Icons.task_alt_rounded,
-                      color: _orange,
-                      size: 20,
-                    ),
+                    Icon(Icons.task_alt_rounded, color: _orange, size: 20),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         'TASKS FOR ${_formattedSelectedDate()}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: _lightOrange,
                           fontSize: 12,
                           fontWeight: FontWeight.w900,
@@ -214,7 +216,7 @@ class _CalendarPageState extends State<CalendarPage> {
                     ),
                     Text(
                       '${tasks.length} tasks',
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: _muted,
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
@@ -269,10 +271,14 @@ class _CalendarPageState extends State<CalendarPage> {
         vertical: 17,
       ),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF302016), Color(0xFF21140F), Color(0xFF170D09)],
+          colors: [
+            _scheme.surfaceContainerHigh,
+            _scheme.surfaceContainer,
+            _scheme.surface,
+          ],
         ),
         borderRadius: BorderRadius.circular(24),
         border: Border.all(color: _orange.withValues(alpha: 0.4), width: 1),
@@ -370,7 +376,7 @@ class _CalendarPageState extends State<CalendarPage> {
               const SizedBox(height: 3),
               Text(
                 '${selected.year}  ·  SELECT A DATE',
-                style: const TextStyle(
+                style: TextStyle(
                   color: _muted,
                   fontSize: 10,
                   fontWeight: FontWeight.w800,
@@ -408,7 +414,7 @@ class _CalendarPageState extends State<CalendarPage> {
                   ),
                 ],
               ),
-              child: const Text(
+              child: Text(
                 'TODAY',
                 style: TextStyle(
                   color: _black,
@@ -527,10 +533,14 @@ class _CalendarPageState extends State<CalendarPage> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       if (hasCompleted)
-                        _taskDot(isSelected ? _black : _completedColor),
+                        _taskDot(
+                          isSelected ? _scheme.onPrimary : _completedColor,
+                        ),
                       if (hasCompleted && hasPending) const SizedBox(width: 3),
                       if (hasPending)
-                        _taskDot(isSelected ? _deepOrange : _pendingColor),
+                        _taskDot(
+                          isSelected ? _scheme.onPrimary : _pendingColor,
+                        ),
                     ],
                   ),
                 ),
@@ -591,7 +601,7 @@ class _CalendarPageState extends State<CalendarPage> {
         const SizedBox(width: 6),
         Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             color: _muted,
             fontSize: 9,
             fontWeight: FontWeight.w700,
@@ -610,7 +620,7 @@ class _CalendarPageState extends State<CalendarPage> {
           const SizedBox(width: 8),
           Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               color: _lightOrange,
               fontSize: 12,
               fontWeight: FontWeight.w900,
@@ -662,10 +672,14 @@ class _CalendarPageState extends State<CalendarPage> {
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 5),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
+          gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFF302016), Color(0xFF170D09), Color(0xFF21140F)],
+            colors: [
+              _scheme.surfaceContainerHigh,
+              _scheme.surface,
+              _scheme.surfaceContainer,
+            ],
           ),
           shape: BoxShape.circle,
           border: Border.all(
@@ -712,7 +726,7 @@ class _CalendarPageState extends State<CalendarPage> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: _muted,
                     fontSize: 10,
                     fontWeight: FontWeight.w700,
@@ -736,10 +750,10 @@ class _CalendarPageState extends State<CalendarPage> {
     return Container(
       padding: EdgeInsets.all(cardPadding),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF2C1A12), Color(0xFF170D09)],
+          colors: [_scheme.surfaceContainerHigh, _scheme.surface],
         ),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
@@ -777,21 +791,13 @@ class _CalendarPageState extends State<CalendarPage> {
                 ),
               ),
               if (task.done)
-                const Icon(
-                  Icons.check_circle_rounded,
-                  color: _lightOrange,
-                  size: 17,
-                ),
+                Icon(Icons.check_circle_rounded, color: _lightOrange, size: 17),
             ],
           ),
           const SizedBox(height: 10),
           Row(
             children: [
-              const Icon(
-                Icons.calendar_today_rounded,
-                color: _orange,
-                size: 12,
-              ),
+              Icon(Icons.calendar_today_rounded, color: _orange, size: 12),
               const SizedBox(width: 5),
               Expanded(
                 child: Text(
@@ -806,7 +812,7 @@ class _CalendarPageState extends State<CalendarPage> {
           const SizedBox(height: 7),
           Row(
             children: [
-              const Icon(Icons.schedule_rounded, color: _orange, size: 13),
+              Icon(Icons.schedule_rounded, color: _orange, size: 13),
               const SizedBox(width: 5),
               Expanded(
                 child: Text(
@@ -824,8 +830,8 @@ class _CalendarPageState extends State<CalendarPage> {
             child: LinearProgressIndicator(
               value: progress,
               minHeight: 6,
-              backgroundColor: const Color(0xFF382216),
-              valueColor: const AlwaysStoppedAnimation<Color>(_orange),
+              backgroundColor: _scheme.surfaceContainerHighest,
+              valueColor: AlwaysStoppedAnimation<Color>(_orange),
             ),
           ),
           const SizedBox(height: 7),
@@ -876,8 +882,8 @@ class _CalendarPageState extends State<CalendarPage> {
               padding: const EdgeInsets.all(22),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF2C1A12), Color(0xFF170D09)],
+                gradient: LinearGradient(
+                  colors: [_scheme.surfaceContainerHigh, _scheme.surface],
                 ),
                 border: Border.all(color: _orange.withValues(alpha: 0.5)),
                 boxShadow: [
@@ -888,14 +894,14 @@ class _CalendarPageState extends State<CalendarPage> {
                   ),
                 ],
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.event_busy_rounded,
                 color: _lightOrange,
                 size: 38,
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
+            Text(
               'No tasks for this date',
               textAlign: TextAlign.center,
               style: TextStyle(
@@ -905,7 +911,7 @@ class _CalendarPageState extends State<CalendarPage> {
               ),
             ),
             const SizedBox(height: 7),
-            const Text(
+            Text(
               'Choose another date to view your tasks.',
               textAlign: TextAlign.center,
               style: TextStyle(color: _muted, fontSize: 12),

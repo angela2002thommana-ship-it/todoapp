@@ -6,7 +6,11 @@ class HoverLift extends StatefulWidget {
   final double scale;
   final double glowBlur;
   final double glowSpread;
-  final Color glowColor;
+
+  // Optional custom glow colour.
+  // If null, the selected app theme's primary colour is used.
+  final Color? glowColor;
+
   final Duration duration;
   final Curve curve;
   final BorderRadius? borderRadius;
@@ -19,7 +23,7 @@ class HoverLift extends StatefulWidget {
     this.scale = 1.04,
     this.glowBlur = 26,
     this.glowSpread = 1.5,
-    this.glowColor = const Color(0xFFFF6A00),
+    this.glowColor,
     this.duration = const Duration(milliseconds: 240),
     this.curve = Curves.easeOutCubic,
     this.borderRadius,
@@ -37,9 +41,13 @@ class _HoverLiftState extends State<HoverLift> {
   Widget build(BuildContext context) {
     final bool active = widget.enabled && _hovered;
 
+    // Automatically follows the currently selected app theme.
+    final Color effectiveGlowColor =
+        widget.glowColor ?? Theme.of(context).colorScheme.primary;
+
     return MouseRegion(
       onEnter: (_) {
-        if (widget.enabled) {
+        if (widget.enabled && !_hovered) {
           setState(() {
             _hovered = true;
           });
@@ -69,7 +77,7 @@ class _HoverLiftState extends State<HoverLift> {
           boxShadow: active
               ? [
                   BoxShadow(
-                    color: widget.glowColor.withValues(alpha: 0.42),
+                    color: effectiveGlowColor.withValues(alpha: 0.42),
                     blurRadius: widget.glowBlur,
                     spreadRadius: widget.glowSpread,
                     offset: const Offset(0, 6),

@@ -5,21 +5,6 @@ import 'dart:math' as math;
 import '../models/todo.dart';
 import '../services/api_service.dart';
 
-const Color _background = Color(0xFF050505);
-const Color _surface = Color(0xFF101010);
-const Color _surfaceLight = Color(0xFF191919);
-const Color _deepOrange = Color(0xFFFF4500);
-const Color _orange = Color(0xFFFF6A00);
-const Color _lightOrange = Color(0xFFFFB347);
-const Color _mutedText = Color(0xFF99918B);
-const Color _white = Color(0xFFF5F1ED);
-
-const LinearGradient _orangeGradient = LinearGradient(
-  colors: [_deepOrange, _orange, _lightOrange],
-  begin: Alignment.topLeft,
-  end: Alignment.bottomRight,
-);
-
 enum ApiTaskFilter {
   all,
   pending,
@@ -167,14 +152,27 @@ class _ApiTasksScreenState extends State<ApiTasksScreen> {
   }
 
   void showMessage(String message, {bool error = false, bool warning = false}) {
+    final scheme = Theme.of(context).colorScheme;
+
+    final backgroundColor = error
+        ? scheme.error
+        : warning
+        ? scheme.tertiary
+        : scheme.surfaceContainerHighest;
+
+    final foregroundColor = error
+        ? scheme.onError
+        : warning
+        ? scheme.onTertiary
+        : scheme.onSurface;
+
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(message),
-        backgroundColor: error
-            ? const Color(0xFFB3261E)
-            : warning
-            ? const Color(0xFF9A5700)
-            : const Color(0xFF25201C),
+        content: Text(
+          message,
+          style: TextStyle(color: foregroundColor, fontWeight: FontWeight.w600),
+        ),
+        backgroundColor: backgroundColor,
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -262,26 +260,35 @@ class _ApiTasksScreenState extends State<ApiTasksScreen> {
     final shouldDelete = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
+        final scheme = Theme.of(dialogContext).colorScheme;
+
         return AlertDialog(
-          backgroundColor: _surface,
-          title: const Text(
+          backgroundColor: scheme.surfaceContainerHighest,
+          surfaceTintColor: Colors.transparent,
+          title: Text(
             'Delete Task?',
-            style: TextStyle(color: _white, fontWeight: FontWeight.w800),
+            style: TextStyle(
+              color: scheme.onSurface,
+              fontWeight: FontWeight.w800,
+            ),
           ),
           content: Text(
             'Are you sure you want to delete "${todo.title}"?\n\n'
             'This action cannot be undone.',
-            style: const TextStyle(color: _mutedText),
+            style: TextStyle(color: scheme.onSurfaceVariant),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Cancel', style: TextStyle(color: _mutedText)),
+              child: Text(
+                'Cancel',
+                style: TextStyle(color: scheme.onSurfaceVariant),
+              ),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: _deepOrange,
-                foregroundColor: Colors.white,
+                backgroundColor: scheme.error,
+                foregroundColor: scheme.onError,
               ),
               onPressed: () => Navigator.pop(dialogContext, true),
               child: const Text('Delete'),
@@ -432,20 +439,26 @@ class _ApiTasksScreenState extends State<ApiTasksScreen> {
   }
 
   PreferredSizeWidget _buildHeader() {
+    final scheme = Theme.of(context).colorScheme;
+
+    final gradient = LinearGradient(
+      colors: [scheme.primary, scheme.secondary, scheme.tertiary],
+    );
+
     return AppBar(
-      backgroundColor: _background,
+      backgroundColor: scheme.surface,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       titleSpacing: 20,
       title: ShaderMask(
-        shaderCallback: (bounds) => _orangeGradient.createShader(bounds),
-        child: const Column(
+        shaderCallback: (bounds) => gradient.createShader(bounds),
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               'API TASKS',
               style: TextStyle(
-                color: Colors.white,
+                color: scheme.onSurface,
                 fontWeight: FontWeight.w900,
                 fontSize: 20,
                 letterSpacing: 1.2,
@@ -454,7 +467,7 @@ class _ApiTasksScreenState extends State<ApiTasksScreen> {
             Text(
               'Manage your cloud tasks',
               style: TextStyle(
-                color: Colors.white,
+                color: scheme.onSurfaceVariant,
                 fontSize: 11,
                 fontWeight: FontWeight.w500,
                 letterSpacing: 0.3,
@@ -465,22 +478,22 @@ class _ApiTasksScreenState extends State<ApiTasksScreen> {
       ),
       actions: [
         if (isBusy)
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 12),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Center(
               child: SizedBox(
                 width: 19,
                 height: 19,
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
-                  color: _orange,
+                  color: scheme.primary,
                 ),
               ),
             ),
           ),
         IconButton(
           onPressed: isLoading || isBusy ? null : () => fetchTodos(),
-          icon: const Icon(Icons.refresh_rounded, color: _lightOrange),
+          icon: Icon(Icons.refresh_rounded, color: scheme.primary),
           tooltip: 'Refresh tasks',
         ),
         const SizedBox(width: 8),
@@ -489,63 +502,68 @@ class _ApiTasksScreenState extends State<ApiTasksScreen> {
   }
 
   Widget _buildOverview(int completedCount, int pendingCount) {
+    final scheme = Theme.of(context).colorScheme;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _ApiWelcomeCard(
-          total: todos.length,
-          completed: completedCount,
-          pending: pendingCount,
-        ),
-        const SizedBox(height: 22),
         Row(
           children: [
-            const Text(
+            Text(
               'YOUR OVERVIEW',
               style: TextStyle(
-                color: _lightOrange,
+                color: scheme.primary,
                 fontSize: 12,
                 fontWeight: FontWeight.w900,
-                letterSpacing: 1.2,
+                letterSpacing: 1.5,
               ),
             ),
             const Spacer(),
-            const Icon(Icons.cloud_done_rounded, size: 16, color: _orange),
+            Icon(Icons.cloud_done_rounded, color: scheme.primary, size: 16),
             const SizedBox(width: 5),
-            const Text(
-              'Cloud connected',
+            Text(
+              'Cloud Connected',
               style: TextStyle(
-                color: _lightOrange,
+                color: scheme.onSurfaceVariant,
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
               ),
             ),
           ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
+
+        _ApiWelcomeCard(
+          total: todos.length,
+          completed: completedCount,
+          pending: pendingCount,
+        ),
+
+        const SizedBox(height: 16),
+
         Row(
           children: [
             Expanded(
               child: _ApiStatCard(
-                label: 'Total',
+                label: 'TOTAL TASKS',
                 count: todos.length,
-                icon: Icons.layers_rounded,
+                icon: Icons.checklist_rounded,
               ),
             ),
-            const SizedBox(width: 9),
+            const SizedBox(width: 12),
             Expanded(
               child: _ApiStatCard(
-                label: 'Pending',
-                count: pendingCount,
-                icon: Icons.schedule_rounded,
-              ),
-            ),
-            const SizedBox(width: 9),
-            Expanded(
-              child: _ApiStatCard(
-                label: 'Completed',
+                label: 'COMPLETED',
                 count: completedCount,
-                icon: Icons.task_alt_rounded,
+                icon: Icons.check_circle_rounded,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _ApiStatCard(
+                label: 'PENDING',
+                count: pendingCount,
+                icon: Icons.pending_actions_rounded,
               ),
             ),
           ],
@@ -555,57 +573,80 @@ class _ApiTasksScreenState extends State<ApiTasksScreen> {
   }
 
   Widget _buildTaskControls(List<Todo> visibleTodos) {
+    final scheme = Theme.of(context).colorScheme;
+
+    final gradient = LinearGradient(
+      colors: [scheme.primary, scheme.secondary, scheme.tertiary],
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+    );
+
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            const Text(
+            Text(
               'MY TASKS',
               style: TextStyle(
-                color: _white,
+                color: scheme.onSurface,
                 fontSize: 18,
                 fontWeight: FontWeight.w900,
                 letterSpacing: 0.8,
               ),
             ),
             const SizedBox(width: 9),
+
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
               decoration: BoxDecoration(
-                gradient: _orangeGradient,
+                gradient: gradient,
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Text(
                 '${visibleTodos.length}',
-                style: const TextStyle(
-                  color: Colors.black,
-                  fontSize: 11,
+                style: TextStyle(
+                  color: scheme.onPrimary,
+                  fontSize: 12,
                   fontWeight: FontWeight.w900,
                 ),
               ),
             ),
+
             const Spacer(),
+
             PopupMenuButton<ApiTaskSort>(
               tooltip: 'Sort tasks',
               initialValue: selectedSort,
-              color: _surfaceLight,
-              onSelected: (value) => setState(() => selectedSort = value),
+              color: scheme.surfaceContainerHighest,
+              onSelected: (value) {
+                setState(() => selectedSort = value);
+              },
               itemBuilder: (context) => ApiTaskSort.values.map((sort) {
+                final isSelected = sort == selectedSort;
+
                 return PopupMenuItem<ApiTaskSort>(
                   value: sort,
                   child: Row(
                     children: [
                       Icon(
-                        sort == selectedSort
+                        isSelected
                             ? Icons.radio_button_checked
                             : Icons.radio_button_off,
                         size: 17,
-                        color: _orange,
+                        color: isSelected
+                            ? scheme.primary
+                            : scheme.onSurfaceVariant,
                       ),
                       const SizedBox(width: 9),
                       Text(
                         sortLabel(sort),
-                        style: const TextStyle(color: _white),
+                        style: TextStyle(
+                          color: isSelected ? scheme.primary : scheme.onSurface,
+                          fontWeight: isSelected
+                              ? FontWeight.w800
+                              : FontWeight.w500,
+                        ),
                       ),
                     ],
                   ),
@@ -614,28 +655,33 @@ class _ApiTasksScreenState extends State<ApiTasksScreen> {
               child: Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 11,
-                  vertical: 9,
+                  vertical: 8,
                 ),
                 decoration: BoxDecoration(
-                  color: _surface,
+                  color: scheme.surface,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: _orange.withValues(alpha: 0.55)),
+                  border: Border.all(
+                    color: scheme.primary.withValues(alpha: 0.55),
+                  ),
                 ),
                 child: Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
-                      Icons.sort_rounded,
-                      size: 17,
-                      color: _lightOrange,
-                    ),
+                    Icon(Icons.sort_rounded, size: 17, color: scheme.primary),
                     const SizedBox(width: 5),
                     Text(
                       sortLabel(selectedSort),
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: _lightOrange,
+                      style: TextStyle(
+                        color: scheme.onSurface,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
                       ),
+                    ),
+                    const SizedBox(width: 3),
+                    Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      size: 17,
+                      color: scheme.onSurfaceVariant,
                     ),
                   ],
                 ),
@@ -643,38 +689,43 @@ class _ApiTasksScreenState extends State<ApiTasksScreen> {
             ),
           ],
         ),
+
         const SizedBox(height: 14),
+
         SizedBox(
-          height: 40,
+          height: 39,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: ApiTaskFilter.values.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 8),
+            separatorBuilder: (context, index) => const SizedBox(width: 8),
             itemBuilder: (context, index) {
               final filter = ApiTaskFilter.values[index];
-              final selected = selectedFilter == filter;
+              final isSelected = selectedFilter == filter;
 
               return ChoiceChip(
                 label: Text(filterLabel(filter)),
-                selected: selected,
-                showCheckmark: false,
+                selected: isSelected,
                 onSelected: (_) {
                   setState(() => selectedFilter = filter);
                 },
-                labelStyle: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: selected ? Colors.black : _mutedText,
-                ),
-                selectedColor: _orange,
-                backgroundColor: _surface,
+                showCheckmark: false,
+                backgroundColor: scheme.surface,
+                selectedColor: scheme.primary,
                 side: BorderSide(
-                  color: selected ? _lightOrange : const Color(0xFF39302A),
+                  color: isSelected ? scheme.secondary : scheme.outlineVariant,
+                  width: 1,
                 ),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(22),
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                padding: const EdgeInsets.symmetric(horizontal: 5),
+                labelStyle: TextStyle(
+                  color: isSelected
+                      ? scheme.onPrimary
+                      : scheme.onSurfaceVariant,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                ),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
               );
             },
           ),
@@ -686,31 +737,39 @@ class _ApiTasksScreenState extends State<ApiTasksScreen> {
   Widget _buildErrorBanner() {
     if (errorMessage == null) return const SizedBox.shrink();
 
+    final scheme = Theme.of(context).colorScheme;
+
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFF28170D),
+        color: scheme.errorContainer,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: _deepOrange.withValues(alpha: 0.45)),
+        border: Border.all(color: scheme.error.withValues(alpha: 0.4)),
       ),
       child: Row(
         children: [
-          const Icon(
+          Icon(
             Icons.warning_amber_rounded,
-            color: _lightOrange,
+            color: scheme.onErrorContainer,
             size: 19,
           ),
           const SizedBox(width: 8),
-          const Expanded(
+          Expanded(
             child: Text(
               'The task action succeeded, but the list could not refresh.',
-              style: TextStyle(fontSize: 11, color: _lightOrange),
+              style: TextStyle(fontSize: 11, color: scheme.onErrorContainer),
             ),
           ),
           TextButton(
             onPressed: () => fetchTodos(),
-            child: const Text('Retry', style: TextStyle(color: _orange)),
+            child: Text(
+              'Retry',
+              style: TextStyle(
+                color: scheme.primary,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
           ),
         ],
       ),
@@ -719,124 +778,77 @@ class _ApiTasksScreenState extends State<ApiTasksScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final visibleTodos = filteredTodos;
+    final scheme = Theme.of(context).colorScheme;
+
     final completedCount = todos.where((todo) => todo.done).length;
     final pendingCount = todos.length - completedCount;
 
     return Scaffold(
-      backgroundColor: _background,
+      backgroundColor: scheme.surface,
       appBar: _buildHeader(),
       body: isLoading
-          ? const Center(child: CircularProgressIndicator(color: _orange))
-          : errorMessage != null && todos.isEmpty
-          ? _ApiEmptyState(
-              icon: Icons.cloud_off_rounded,
-              title: 'Could not load tasks',
-              message: errorMessage!,
-              actionLabel: 'Try again',
-              onAction: () => fetchTodos(),
-            )
-          : todos.isEmpty
-          ? _ApiEmptyState(
-              icon: Icons.checklist_rounded,
-              title: 'Your task space is empty',
-              message:
-                  'Create your first API task and start organizing your day.',
-              actionLabel: 'Create a task',
-              onAction: createTodo,
-            )
+          ? Center(child: CircularProgressIndicator(color: scheme.primary))
           : RefreshIndicator(
-              color: _orange,
-              backgroundColor: _surface,
               onRefresh: () => fetchTodos(),
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final width = constraints.maxWidth;
-
-                  final crossAxisCount = width < 500
-                      ? 2
-                      : width < 800
-                      ? 3
-                      : width < 1200
-                      ? 4
-                      : 5;
-
-                  return CustomScrollView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    slivers: [
-                      SliverPadding(
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                        sliver: SliverList(
-                          delegate: SliverChildListDelegate([
-                            _buildOverview(completedCount, pendingCount),
-                            const SizedBox(height: 25),
-                            _buildTaskControls(visibleTodos),
-                            const SizedBox(height: 14),
-                            _buildErrorBanner(),
-                          ]),
+              color: scheme.primary,
+              backgroundColor: scheme.surfaceContainerHighest,
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
+                children: [
+                  _buildOverview(completedCount, pendingCount),
+                  const SizedBox(height: 24),
+                  _buildErrorBanner(),
+                  _buildTaskControls(filteredTodos),
+                  const SizedBox(height: 16),
+                  if (filteredTodos.isEmpty)
+                    _ApiEmptyState(
+                      icon: todos.isEmpty
+                          ? Icons.cloud_off_rounded
+                          : Icons.search_off_rounded,
+                      title: todos.isEmpty
+                          ? 'No API Tasks Yet'
+                          : 'No Matching Tasks',
+                      message: todos.isEmpty
+                          ? 'Create your first cloud task to get started.'
+                          : 'Try changing your selected filter.',
+                      actionLabel: todos.isEmpty
+                          ? 'Create Task'
+                          : 'Show All Tasks',
+                      onAction: todos.isEmpty
+                          ? createTodo
+                          : () {
+                              setState(() {
+                                selectedFilter = ApiTaskFilter.all;
+                              });
+                            },
+                    )
+                  else
+                    ...filteredTodos.map(
+                      (todo) => Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: _ApiTaskCard(
+                          todo: todo,
+                          isBusy: isBusy,
+                          onStatusChanged: (value) =>
+                              toggleTodoStatus(todo, value),
+                          onPin: () => toggleTodoFlag(todo, isImportant: false),
+                          onImportant: () =>
+                              toggleTodoFlag(todo, isImportant: true),
+                          onEdit: () => editTodo(todo),
+                          onDelete: () => deleteTodo(todo),
                         ),
                       ),
-                      if (visibleTodos.isEmpty)
-                        SliverToBoxAdapter(
-                          child: Padding(
-                            padding: const EdgeInsets.only(top: 35),
-                            child: _ApiEmptyState(
-                              icon: Icons.filter_alt_off_rounded,
-                              title: 'No matching tasks',
-                              message: 'Try another filter to see your tasks.',
-                              actionLabel: 'Show all',
-                              onAction: () {
-                                setState(() {
-                                  selectedFilter = ApiTaskFilter.all;
-                                });
-                              },
-                            ),
-                          ),
-                        )
-                      else
-                        SliverPadding(
-                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 110),
-                          sliver: SliverGrid(
-                            delegate: SliverChildBuilderDelegate((
-                              context,
-                              index,
-                            ) {
-                              final todo = visibleTodos[index];
-
-                              return _ApiTaskCard(
-                                todo: todo,
-                                isBusy: isBusy,
-                                onStatusChanged: (value) {
-                                  toggleTodoStatus(todo, value);
-                                },
-                                onPin: () {
-                                  toggleTodoFlag(todo, isImportant: false);
-                                },
-                                onImportant: () {
-                                  toggleTodoFlag(todo, isImportant: true);
-                                },
-                                onEdit: () => editTodo(todo),
-                                onDelete: () => deleteTodo(todo),
-                              );
-                            }, childCount: visibleTodos.length),
-                            gridDelegate:
-                                SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: crossAxisCount,
-                                  crossAxisSpacing: 12,
-                                  mainAxisSpacing: 12,
-                                  mainAxisExtent: width < 500
-                                      ? 205
-                                      : width < 800
-                                      ? 215
-                                      : 225,
-                                ),
-                          ),
-                        ),
-                    ],
-                  );
-                },
+                    ),
+                ],
               ),
             ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: isBusy ? null : createTodo,
+        backgroundColor: scheme.primary,
+        foregroundColor: scheme.onPrimary,
+        icon: const Icon(Icons.add_rounded),
+        label: const Text('Add Task'),
+      ),
     );
   }
 }
@@ -854,19 +866,27 @@ class _ApiWelcomeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
     final double progress = total == 0
         ? 0.0
         : (completed / total).clamp(0.0, 1.0).toDouble();
+
+    final gradient = LinearGradient(
+      colors: [scheme.primary, scheme.secondary, scheme.tertiary],
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+    );
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(1.5),
       decoration: BoxDecoration(
-        gradient: _orangeGradient,
+        gradient: gradient,
         borderRadius: BorderRadius.circular(22),
         boxShadow: [
           BoxShadow(
-            color: _orange.withValues(alpha: 0.15),
+            color: scheme.primary.withValues(alpha: 0.15),
             blurRadius: 16,
             offset: const Offset(0, 5),
           ),
@@ -875,14 +895,14 @@ class _ApiWelcomeCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(15),
         decoration: BoxDecoration(
-          color: _surface,
+          color: scheme.surface,
           borderRadius: BorderRadius.circular(20.5),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             ShaderMask(
-              shaderCallback: (bounds) => _orangeGradient.createShader(bounds),
+              shaderCallback: (bounds) => gradient.createShader(bounds),
               child: const Text(
                 'STAY ON TOP OF YOUR DAY',
                 style: TextStyle(
@@ -895,7 +915,7 @@ class _ApiWelcomeCard extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             ShaderMask(
-              shaderCallback: (bounds) => _orangeGradient.createShader(bounds),
+              shaderCallback: (bounds) => gradient.createShader(bounds),
               child: const Text(
                 'Your tasks, in one place.',
                 style: TextStyle(
@@ -918,13 +938,20 @@ class _ApiWelcomeCard extends StatelessWidget {
                         height: 88,
                         width: 145,
                         child: CustomPaint(
-                          painter: _ApiSpeedometerPainter(progress: progress),
+                          painter: _ApiSpeedometerPainter(
+                            progress: progress,
+                            primary: scheme.primary,
+                            secondary: scheme.secondary,
+                            tertiary: scheme.tertiary,
+                            trackColor: scheme.surfaceContainerHighest,
+                            tickColor: scheme.surface,
+                          ),
                           child: Align(
                             alignment: Alignment.bottomCenter,
                             child: ShaderMask(
                               blendMode: BlendMode.srcIn,
                               shaderCallback: (bounds) =>
-                                  _orangeGradient.createShader(bounds),
+                                  gradient.createShader(bounds),
                               child: Text(
                                 '${(progress * 100).round()}%',
                                 style: const TextStyle(
@@ -937,10 +964,10 @@ class _ApiWelcomeCard extends StatelessWidget {
                           ),
                         ),
                       ),
-                      const Text(
+                      Text(
                         'OVERALL PROGRESS',
                         style: TextStyle(
-                          color: _lightOrange,
+                          color: scheme.primary,
                           fontSize: 8,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 1,
@@ -996,15 +1023,17 @@ class _WelcomeMetric extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
     return Row(
       children: [
-        Icon(icon, color: _orange, size: 17),
+        Icon(icon, color: scheme.primary, size: 17),
         const SizedBox(width: 7),
         Expanded(
           child: Text(
             label,
-            style: const TextStyle(
-              color: _mutedText,
+            style: TextStyle(
+              color: scheme.onSurfaceVariant,
               fontSize: 10,
               fontWeight: FontWeight.w600,
             ),
@@ -1012,8 +1041,8 @@ class _WelcomeMetric extends StatelessWidget {
         ),
         Text(
           '$value',
-          style: const TextStyle(
-            color: _lightOrange,
+          style: TextStyle(
+            color: scheme.secondary,
             fontSize: 15,
             fontWeight: FontWeight.w900,
           ),
@@ -1025,8 +1054,20 @@ class _WelcomeMetric extends StatelessWidget {
 
 class _ApiSpeedometerPainter extends CustomPainter {
   final double progress;
+  final Color primary;
+  final Color secondary;
+  final Color tertiary;
+  final Color trackColor;
+  final Color tickColor;
 
-  const _ApiSpeedometerPainter({required this.progress});
+  const _ApiSpeedometerPainter({
+    required this.progress,
+    required this.primary,
+    required this.secondary,
+    required this.tertiary,
+    required this.trackColor,
+    required this.tickColor,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -1050,7 +1091,7 @@ class _ApiSpeedometerPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 9
       ..strokeCap = StrokeCap.round
-      ..color = const Color(0xFF38251A);
+      ..color = trackColor;
 
     canvas.drawArc(rect, startAngle, sweepAngle, false, trackPaint);
 
@@ -1059,10 +1100,10 @@ class _ApiSpeedometerPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 9
         ..strokeCap = StrokeCap.round
-        ..shader = const LinearGradient(
+        ..shader = LinearGradient(
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
-          colors: [_deepOrange, _orange, _lightOrange],
+          colors: [primary, secondary, tertiary],
         ).createShader(rect);
 
       canvas.drawArc(
@@ -1074,7 +1115,6 @@ class _ApiSpeedometerPainter extends CustomPainter {
       );
     }
 
-    // Black reading marks on the completed orange section.
     for (int i = 0; i <= 30; i++) {
       final tickProgress = i / 30;
 
@@ -1097,7 +1137,7 @@ class _ApiSpeedometerPainter extends CustomPainter {
       );
 
       final tickPaint = Paint()
-        ..color = const Color(0xFF080503)
+        ..color = tickColor
         ..strokeWidth = isMajor ? 2.2 : 1.3
         ..strokeCap = StrokeCap.round;
 
@@ -1107,7 +1147,12 @@ class _ApiSpeedometerPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _ApiSpeedometerPainter oldDelegate) {
-    return oldDelegate.progress != progress;
+    return oldDelegate.progress != progress ||
+        oldDelegate.primary != primary ||
+        oldDelegate.secondary != secondary ||
+        oldDelegate.tertiary != tertiary ||
+        oldDelegate.trackColor != trackColor ||
+        oldDelegate.tickColor != tickColor;
   }
 }
 
@@ -1124,30 +1169,41 @@ class _ApiStatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    final gradient = LinearGradient(
+      colors: [scheme.primary, scheme.secondary, scheme.tertiary],
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+    );
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 9),
       decoration: BoxDecoration(
-        color: _surface,
+        color: scheme.surface,
         borderRadius: BorderRadius.circular(17),
-        border: Border.all(color: _orange.withValues(alpha: 0.35)),
+        border: Border.all(color: scheme.primary.withValues(alpha: 0.35)),
         boxShadow: [
-          BoxShadow(color: _orange.withValues(alpha: 0.06), blurRadius: 12),
+          BoxShadow(
+            color: scheme.primary.withValues(alpha: 0.06),
+            blurRadius: 12,
+          ),
         ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           ShaderMask(
-            shaderCallback: (bounds) => _orangeGradient.createShader(bounds),
+            shaderCallback: (bounds) => gradient.createShader(bounds),
             child: Icon(icon, color: Colors.white, size: 21),
           ),
           const SizedBox(height: 10),
           ShaderMask(
-            shaderCallback: (bounds) => _orangeGradient.createShader(bounds),
+            shaderCallback: (bounds) => gradient.createShader(bounds),
             child: Text(
               '$count',
               style: const TextStyle(
-                color: Color.fromARGB(255, 194, 127, 4),
+                color: Colors.white,
                 fontSize: 23,
                 fontWeight: FontWeight.w900,
               ),
@@ -1157,8 +1213,8 @@ class _ApiStatCard extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: _mutedText,
+            style: TextStyle(
+              color: scheme.onSurfaceVariant,
               fontSize: 10,
               fontWeight: FontWeight.w700,
             ),
@@ -1188,36 +1244,42 @@ class _ApiTaskCard extends StatelessWidget {
     required this.onDelete,
   });
 
-  Color get priorityColor {
-    switch (todo.priority) {
-      case Priority.high:
-        return const Color(0xFFFF5722);
-      case Priority.medium:
-        return const Color(0xFFFFB347);
-      case Priority.low:
-        return const Color(0xFFFF8C42);
-      case Priority.none:
-        return _mutedText;
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    final gradient = LinearGradient(
+      colors: [scheme.primary, scheme.secondary, scheme.tertiary],
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+    );
+
+    final priorityColor = switch (todo.priority) {
+      Priority.high => scheme.error,
+      Priority.medium => scheme.tertiary,
+      Priority.low => scheme.secondary,
+      Priority.none => scheme.onSurfaceVariant,
+    };
+
+    final cardGradient = todo.done
+        ? LinearGradient(
+            colors: [scheme.surfaceContainerHighest, scheme.surface],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          )
+        : gradient;
+
     return AnimatedOpacity(
       duration: const Duration(milliseconds: 180),
-      opacity: todo.done ? 0.65 : 1,
+      opacity: todo.done ? 0.72 : 1,
       child: Container(
         padding: const EdgeInsets.all(1.2),
         decoration: BoxDecoration(
-          gradient: todo.done
-              ? const LinearGradient(
-                  colors: [Color(0xFF493025), Color(0xFF28201B)],
-                )
-              : _orangeGradient,
+          gradient: cardGradient,
           borderRadius: BorderRadius.circular(17),
           boxShadow: [
             BoxShadow(
-              color: _orange.withValues(alpha: 0.06),
+              color: scheme.primary.withValues(alpha: 0.08),
               blurRadius: 9,
               offset: const Offset(0, 3),
             ),
@@ -1226,7 +1288,7 @@ class _ApiTaskCard extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.fromLTRB(7, 6, 5, 6),
           decoration: BoxDecoration(
-            color: _surface,
+            color: scheme.surface,
             borderRadius: BorderRadius.circular(16),
           ),
           child: Column(
@@ -1247,9 +1309,11 @@ class _ApiTaskCard extends StatelessWidget {
                                 onStatusChanged(value);
                               }
                             },
-                      activeColor: _orange,
-                      checkColor: Colors.black,
-                      side: const BorderSide(color: _lightOrange),
+                      activeColor: scheme.primary,
+                      checkColor: scheme.onPrimary,
+                      side: BorderSide(
+                        color: scheme.primary.withValues(alpha: 0.8),
+                      ),
                       visualDensity: VisualDensity.compact,
                       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       shape: RoundedRectangleBorder(
@@ -1273,36 +1337,33 @@ class _ApiTaskCard extends StatelessWidget {
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
-                                    color: const Color.fromARGB(
-                                      255,
-                                      239,
-                                      141,
-                                      42,
-                                    ),
+                                    color: todo.done
+                                        ? scheme.onSurfaceVariant
+                                        : scheme.onSurface,
                                     fontSize: 13,
                                     height: 1.2,
                                     fontWeight: FontWeight.w800,
                                     decoration: todo.done
                                         ? TextDecoration.lineThrough
                                         : TextDecoration.none,
-                                    decorationColor: _orange,
+                                    decorationColor: scheme.primary,
                                   ),
                                 ),
                               ),
                               if (todo.important) ...[
                                 const SizedBox(width: 4),
-                                const Icon(
+                                Icon(
                                   Icons.star_rounded,
                                   size: 16,
-                                  color: _lightOrange,
+                                  color: scheme.tertiary,
                                 ),
                               ],
                               if (todo.pinned) ...[
                                 const SizedBox(width: 3),
-                                const Icon(
+                                Icon(
                                   Icons.push_pin_rounded,
                                   size: 15,
-                                  color: _orange,
+                                  color: scheme.secondary,
                                 ),
                               ],
                             ],
@@ -1313,8 +1374,8 @@ class _ApiTaskCard extends StatelessWidget {
                               todo.description,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: _mutedText,
+                              style: TextStyle(
+                                color: scheme.onSurfaceVariant,
                                 fontSize: 10,
                                 height: 1.25,
                               ),
@@ -1327,17 +1388,14 @@ class _ApiTaskCard extends StatelessWidget {
                   PopupMenuButton<String>(
                     enabled: !isBusy,
                     tooltip: 'Task actions',
-                    color: _surfaceLight,
+                    color: scheme.surfaceContainerHighest,
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(
                       minWidth: 32,
                       minHeight: 32,
                     ),
                     iconSize: 20,
-                    icon: const Icon(
-                      Icons.more_horiz_rounded,
-                      color: _lightOrange,
-                    ),
+                    icon: Icon(Icons.more_horiz_rounded, color: scheme.primary),
                     onSelected: (value) {
                       switch (value) {
                         case 'pin':
@@ -1362,6 +1420,7 @@ class _ApiTaskCard extends StatelessWidget {
                               ? Icons.push_pin_outlined
                               : Icons.push_pin_rounded,
                           label: todo.pinned ? 'Unpin task' : 'Pin task',
+                          color: scheme.primary,
                         ),
                       ),
                       PopupMenuItem(
@@ -1373,22 +1432,24 @@ class _ApiTaskCard extends StatelessWidget {
                           label: todo.important
                               ? 'Remove importance'
                               : 'Mark important',
+                          color: scheme.tertiary,
                         ),
                       ),
                       const PopupMenuDivider(),
-                      const PopupMenuItem(
+                      PopupMenuItem(
                         value: 'edit',
                         child: _ApiMenuItem(
                           icon: Icons.edit_outlined,
                           label: 'Edit task',
+                          color: scheme.onSurface,
                         ),
                       ),
-                      const PopupMenuItem(
+                      PopupMenuItem(
                         value: 'delete',
                         child: _ApiMenuItem(
                           icon: Icons.delete_outline_rounded,
                           label: 'Delete task',
-                          color: _deepOrange,
+                          color: scheme.error,
                         ),
                       ),
                     ],
@@ -1406,7 +1467,7 @@ class _ApiTaskCard extends StatelessWidget {
                       label:
                           todo.category.name[0].toUpperCase() +
                           todo.category.name.substring(1),
-                      color: _lightOrange,
+                      color: scheme.primary,
                     ),
                     _ApiTag(
                       label: todo.priority.name == 'none'
@@ -1416,10 +1477,7 @@ class _ApiTaskCard extends StatelessWidget {
                       color: priorityColor,
                     ),
                     if (todo.done)
-                      const _ApiTag(
-                        label: 'Completed',
-                        color: Color(0xFFFFB347),
-                      ),
+                      _ApiTag(label: 'Completed', color: scheme.secondary),
                   ],
                 ),
               ),
@@ -1440,17 +1498,17 @@ class _ApiTag extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.09),
-        borderRadius: BorderRadius.circular(7),
-        border: Border.all(color: color.withValues(alpha: 0.45)),
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
       child: Text(
         label,
         style: TextStyle(
           color: color,
-          fontSize: 9,
+          fontSize: 10,
           fontWeight: FontWeight.w800,
         ),
       ),
@@ -1461,21 +1519,19 @@ class _ApiTag extends StatelessWidget {
 class _ApiMenuItem extends StatelessWidget {
   final IconData icon;
   final String label;
-  final Color color;
+  final Color? color;
 
-  const _ApiMenuItem({
-    required this.icon,
-    required this.label,
-    this.color = _lightOrange,
-  });
+  const _ApiMenuItem({required this.icon, required this.label, this.color});
 
   @override
   Widget build(BuildContext context) {
+    final itemColor = color ?? Theme.of(context).colorScheme.primary;
+
     return Row(
       children: [
-        Icon(icon, size: 18, color: color),
+        Icon(icon, size: 18, color: itemColor),
         const SizedBox(width: 10),
-        Text(label, style: TextStyle(color: color, fontSize: 13)),
+        Text(label, style: TextStyle(color: itemColor, fontSize: 13)),
       ],
     );
   }
@@ -1498,6 +1554,14 @@ class _ApiEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    final gradient = LinearGradient(
+      colors: [scheme.primary, scheme.secondary, scheme.tertiary],
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+    );
+
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(28),
@@ -1508,28 +1572,27 @@ class _ApiEmptyState extends StatelessWidget {
               width: 82,
               height: 82,
               decoration: BoxDecoration(
-                color: _surface,
+                color: scheme.surfaceContainerHighest,
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: _orange.withValues(alpha: 0.6),
+                  color: scheme.primary.withValues(alpha: 0.6),
                   width: 1.5,
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: _orange.withValues(alpha: 0.12),
+                    color: scheme.primary.withValues(alpha: 0.12),
                     blurRadius: 20,
                   ),
                 ],
               ),
               child: ShaderMask(
-                shaderCallback: (bounds) =>
-                    _orangeGradient.createShader(bounds),
+                shaderCallback: gradient.createShader,
                 child: Icon(icon, size: 37, color: Colors.white),
               ),
             ),
             const SizedBox(height: 19),
             ShaderMask(
-              shaderCallback: (bounds) => _orangeGradient.createShader(bounds),
+              shaderCallback: gradient.createShader,
               child: Text(
                 title,
                 textAlign: TextAlign.center,
@@ -1544,8 +1607,8 @@ class _ApiEmptyState extends StatelessWidget {
             Text(
               message,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: _mutedText,
+              style: TextStyle(
+                color: scheme.onSurfaceVariant,
                 fontSize: 12,
                 height: 1.5,
               ),
@@ -1553,14 +1616,14 @@ class _ApiEmptyState extends StatelessWidget {
             const SizedBox(height: 19),
             DecoratedBox(
               decoration: BoxDecoration(
-                gradient: _orangeGradient,
+                gradient: gradient,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: ElevatedButton(
                 onPressed: onAction,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.transparent,
-                  foregroundColor: Colors.black,
+                  foregroundColor: scheme.onPrimary,
                   shadowColor: Colors.transparent,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 22,
@@ -1633,28 +1696,34 @@ class _TodoEditorDialogState extends State<_TodoEditorDialog> {
   }
 
   InputDecoration dialogInputDecoration({required String label, String? hint}) {
+    final scheme = Theme.of(context).colorScheme;
+
     return InputDecoration(
       labelText: label,
       hintText: hint,
-      labelStyle: const TextStyle(color: _lightOrange),
-      hintStyle: const TextStyle(color: _mutedText),
+      labelStyle: TextStyle(color: scheme.primary),
+      hintStyle: TextStyle(color: scheme.onSurfaceVariant),
       filled: true,
-      fillColor: _background,
+      fillColor: scheme.surface,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFF493025)),
+        borderSide: BorderSide(color: scheme.outlineVariant),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFF493025)),
+        borderSide: BorderSide(color: scheme.outlineVariant),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: _orange, width: 1.5),
+        borderSide: BorderSide(color: scheme.primary, width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Colors.redAccent),
+        borderSide: BorderSide(color: scheme.error),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: scheme.error, width: 1.5),
       ),
     );
   }
@@ -1689,19 +1758,30 @@ class _TodoEditorDialogState extends State<_TodoEditorDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    final gradient = LinearGradient(
+      colors: [scheme.primary, scheme.secondary, scheme.tertiary],
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+    );
+
     return AlertDialog(
-      backgroundColor: _surface,
+      backgroundColor: scheme.surfaceContainerHighest,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(22),
-        side: BorderSide(color: _orange.withValues(alpha: 0.6), width: 1.2),
+        side: BorderSide(
+          color: scheme.primary.withValues(alpha: 0.6),
+          width: 1.2,
+        ),
       ),
       title: ShaderMask(
-        shaderCallback: (bounds) => _orangeGradient.createShader(bounds),
+        shaderCallback: gradient.createShader,
         child: Text(
           isEditing ? 'EDIT API TASK' : 'CREATE API TASK',
-          style: const TextStyle(
-            color: Colors.white,
+          style: TextStyle(
+            color: scheme.onSurface,
             fontWeight: FontWeight.w900,
             fontSize: 18,
             letterSpacing: 0.8,
@@ -1716,8 +1796,8 @@ class _TodoEditorDialogState extends State<_TodoEditorDialog> {
             children: [
               TextFormField(
                 controller: titleController,
-                style: const TextStyle(color: _white),
-                cursorColor: _orange,
+                style: TextStyle(color: scheme.onSurface),
+                cursorColor: scheme.primary,
                 decoration: dialogInputDecoration(
                   label: 'Task title',
                   hint: 'Enter task title',
@@ -1732,8 +1812,8 @@ class _TodoEditorDialogState extends State<_TodoEditorDialog> {
               const SizedBox(height: 16),
               TextFormField(
                 controller: descriptionController,
-                style: const TextStyle(color: _white),
-                cursorColor: _orange,
+                style: TextStyle(color: scheme.onSurface),
+                cursorColor: scheme.primary,
                 decoration: dialogInputDecoration(
                   label: 'Description',
                   hint: 'Enter task description',
@@ -1743,8 +1823,8 @@ class _TodoEditorDialogState extends State<_TodoEditorDialog> {
               const SizedBox(height: 16),
               DropdownButtonFormField<Priority>(
                 initialValue: selectedPriority,
-                dropdownColor: _surfaceLight,
-                style: const TextStyle(color: _white),
+                dropdownColor: scheme.surfaceContainerHighest,
+                style: TextStyle(color: scheme.onSurface),
                 decoration: dialogInputDecoration(label: 'Priority'),
                 items: Priority.values.map((priority) {
                   return DropdownMenuItem<Priority>(
@@ -1761,8 +1841,8 @@ class _TodoEditorDialogState extends State<_TodoEditorDialog> {
               const SizedBox(height: 16),
               DropdownButtonFormField<Category>(
                 initialValue: selectedCategory,
-                dropdownColor: _surfaceLight,
-                style: const TextStyle(color: _white),
+                dropdownColor: scheme.surfaceContainerHighest,
+                style: TextStyle(color: scheme.onSurface),
                 decoration: dialogInputDecoration(label: 'Category'),
                 items: Category.values.map((category) {
                   return DropdownMenuItem<Category>(
@@ -1779,29 +1859,35 @@ class _TodoEditorDialogState extends State<_TodoEditorDialog> {
               const SizedBox(height: 10),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text(
+                title: Text(
                   'Important',
-                  style: TextStyle(color: _white, fontWeight: FontWeight.w600),
+                  style: TextStyle(
+                    color: scheme.onSurface,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-                secondary: const Icon(Icons.star_rounded, color: _lightOrange),
+                secondary: Icon(Icons.star_rounded, color: scheme.tertiary),
                 value: isImportant,
-                activeThumbColor: _orange,
+                activeThumbColor: scheme.primary,
                 onChanged: (value) {
                   setState(() => isImportant = value);
                 },
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text(
+                title: Text(
                   'Pinned',
-                  style: TextStyle(color: _white, fontWeight: FontWeight.w600),
+                  style: TextStyle(
+                    color: scheme.onSurface,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-                secondary: const Icon(
+                secondary: Icon(
                   Icons.push_pin_rounded,
-                  color: _lightOrange,
+                  color: scheme.secondary,
                 ),
                 value: isPinned,
-                activeThumbColor: _orange,
+                activeThumbColor: scheme.primary,
                 onChanged: (value) {
                   setState(() => isPinned = value);
                 },
@@ -1813,18 +1899,21 @@ class _TodoEditorDialogState extends State<_TodoEditorDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel', style: TextStyle(color: _mutedText)),
+          child: Text(
+            'Cancel',
+            style: TextStyle(color: scheme.onSurfaceVariant),
+          ),
         ),
         DecoratedBox(
           decoration: BoxDecoration(
-            gradient: _orangeGradient,
+            gradient: gradient,
             borderRadius: BorderRadius.circular(10),
           ),
           child: ElevatedButton(
             onPressed: saveTodo,
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.transparent,
-              foregroundColor: Colors.black,
+              foregroundColor: scheme.onPrimary,
               shadowColor: Colors.transparent,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),

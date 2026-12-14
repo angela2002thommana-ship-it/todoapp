@@ -29,40 +29,58 @@ class TaskCard extends StatelessWidget {
     required this.onToggleImportant,
   });
 
-  static const Color black = Color(0xFF100A07);
-  static const Color surface = Color(0xFF1B100B);
-  static const Color surfaceLight = Color(0xFF29180F);
-  static const Color orange = Color(0xFFC96828);
-  static const Color brightOrange = Color(0xFFE6A15A);
-  static const Color lightOrange = Color(0xFFF0C18E);
-  static const Color paleOrange = Color(0xFFF5E6D3);
-  static const Color warmWhite = Color(0xFFFFF3E7);
-  static const Color mutedWhite = Color(0xFFB9A28E);
-
-  static const LinearGradient orangeGradient = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [Color(0xFFA94E1D), Color(0xFFC96828), Color(0xFFE6A15A)],
-  );
+  LinearGradient _accentGradient(Color primary) {
+    return LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [
+        Color.lerp(primary, Colors.white, 0.22)!,
+        primary,
+        Color.lerp(primary, Colors.black, 0.22)!,
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final primary = scheme.primary;
+    final onSurface = scheme.onSurface;
+    final muted = scheme.onSurfaceVariant;
+    final cardSurface = scheme.surface;
+    final elevatedSurface = Color.lerp(
+      cardSurface,
+      primary,
+      isDark ? 0.10 : 0.045,
+    )!;
+    final accentGradient = _accentGradient(primary);
     final isDone = todo.done;
 
     final borderGradient = todo.pinned
-        ? const LinearGradient(
-            colors: [Color(0xFFE6A15A), Color(0xFFC96828), Color(0xFF8C431F)],
-          )
+        ? _accentGradient(primary)
         : todo.important
-        ? const LinearGradient(
-            colors: [Color(0xFFD99A5B), Color(0xFFA95A2A), Color(0xFF75401F)],
+        ? LinearGradient(
+            colors: [
+              Color.lerp(primary, Colors.white, 0.28)!,
+              primary,
+              Color.lerp(primary, Colors.black, 0.18)!,
+            ],
           )
         : isDone
-        ? const LinearGradient(
-            colors: [Color(0xFF72513A), Color(0xFF9A704D), Color(0xFF49301E)],
+        ? LinearGradient(
+            colors: [
+              scheme.outlineVariant,
+              scheme.outline,
+              scheme.outlineVariant,
+            ],
           )
-        : const LinearGradient(
-            colors: [Color(0xFF49301E), Color(0xFF9A542B), Color(0xFF49301E)],
+        : LinearGradient(
+            colors: [
+              scheme.outlineVariant,
+              Color.lerp(primary, scheme.outline, 0.45)!,
+              scheme.outlineVariant,
+            ],
           );
 
     return HoverLift(
@@ -79,13 +97,13 @@ class TaskCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(19),
           boxShadow: [
             BoxShadow(
-              color: color.withValues(alpha: isDone ? 0.055 : 0.13),
+              color: color.withValues(alpha: isDone ? 0.045 : 0.11),
               blurRadius: 18,
               spreadRadius: 0.4,
               offset: const Offset(0, 6),
             ),
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.25),
+              color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.055),
               blurRadius: 10,
               offset: const Offset(0, 4),
             ),
@@ -93,13 +111,13 @@ class TaskCard extends StatelessWidget {
         ),
         padding: const EdgeInsets.all(1.1),
         child: Material(
-          color: black,
+          color: cardSurface,
           borderRadius: BorderRadius.circular(18),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onDetails,
-            splashColor: brightOrange.withValues(alpha: 0.06),
-            highlightColor: brightOrange.withValues(alpha: 0.025),
+            splashColor: primary.withValues(alpha: 0.07),
+            highlightColor: primary.withValues(alpha: 0.035),
             child: Container(
               width: double.infinity,
               decoration: BoxDecoration(
@@ -107,15 +125,27 @@ class TaskCard extends StatelessWidget {
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: isDone
-                      ? const [
-                          Color(0xFF241810),
-                          Color(0xFF1C120D),
-                          Color(0xFF140D09),
+                      ? [
+                          Color.lerp(
+                            cardSurface,
+                            onSurface,
+                            isDark ? 0.055 : 0.025,
+                          )!,
+                          cardSurface,
+                          Color.lerp(
+                            cardSurface,
+                            Colors.black,
+                            isDark ? 0.035 : 0.0,
+                          )!,
                         ]
-                      : const [
-                          Color(0xFF302016),
-                          Color(0xFF21140F),
-                          Color(0xFF170F0B),
+                      : [
+                          elevatedSurface,
+                          cardSurface,
+                          Color.lerp(
+                            cardSurface,
+                            primary,
+                            isDark ? 0.035 : 0.018,
+                          )!,
                         ],
                 ),
               ),
@@ -129,7 +159,9 @@ class TaskCard extends StatelessWidget {
                       height: 125,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: brightOrange.withValues(alpha: 0.045),
+                        color: primary.withValues(
+                          alpha: isDark ? 0.055 : 0.035,
+                        ),
                       ),
                     ),
                   ),
@@ -141,7 +173,7 @@ class TaskCard extends StatelessWidget {
                       height: 65,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: orange.withValues(alpha: 0.025),
+                        color: primary.withValues(alpha: 0.025),
                       ),
                     ),
                   ),
@@ -151,17 +183,7 @@ class TaskCard extends StatelessWidget {
                     bottom: 0,
                     child: Container(
                       width: 3,
-                      decoration: const BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Color(0xFFE6A15A),
-                            Color(0xFFC96828),
-                            Color(0xFF8C431F),
-                          ],
-                        ),
-                      ),
+                      decoration: BoxDecoration(gradient: accentGradient),
                     ),
                   ),
                   Padding(
@@ -175,13 +197,13 @@ class TaskCard extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              _topRow(),
+                              _topRow(context),
                               const SizedBox(height: 8),
                               AnimatedDefaultTextStyle(
                                 duration: const Duration(milliseconds: 350),
                                 curve: Curves.easeInOut,
                                 style: TextStyle(
-                                  color: isDone ? mutedWhite : warmWhite,
+                                  color: isDone ? muted : onSurface,
                                   fontSize: compact ? 12 : 14,
                                   height: 1.3,
                                   fontWeight: FontWeight.w800,
@@ -189,7 +211,7 @@ class TaskCard extends StatelessWidget {
                                   decoration: isDone
                                       ? TextDecoration.lineThrough
                                       : TextDecoration.none,
-                                  decorationColor: brightOrange,
+                                  decorationColor: primary,
                                   decorationThickness: 1.5,
                                 ),
                                 child: Text(
@@ -207,7 +229,7 @@ class TaskCard extends StatelessWidget {
                                   style: TextStyle(
                                     fontSize: compact ? 9 : 10,
                                     height: 1.45,
-                                    color: mutedWhite.withValues(alpha: 0.9),
+                                    color: muted.withValues(alpha: 0.9),
                                     fontWeight: FontWeight.w400,
                                   ),
                                 ),
@@ -216,7 +238,10 @@ class TaskCard extends StatelessWidget {
                               Wrap(
                                 spacing: 6,
                                 runSpacing: 6,
-                                children: [_priorityTag(), _categoryTag()],
+                                children: [
+                                  _priorityTag(context),
+                                  _categoryTag(context),
+                                ],
                               ),
                               const SizedBox(height: 11),
                               Container(
@@ -224,15 +249,15 @@ class TaskCard extends StatelessWidget {
                                 decoration: BoxDecoration(
                                   gradient: LinearGradient(
                                     colors: [
-                                      brightOrange.withValues(alpha: 0.25),
-                                      brightOrange.withValues(alpha: 0.04),
+                                      primary.withValues(alpha: 0.25),
+                                      primary.withValues(alpha: 0.04),
                                       Colors.transparent,
                                     ],
                                   ),
                                 ),
                               ),
                               const SizedBox(height: 9),
-                              _dateRow(),
+                              _dateRow(context),
                               if (!todo.done) ...[
                                 const SizedBox(height: 10),
                                 _timerControls(context),
@@ -253,15 +278,16 @@ class TaskCard extends StatelessWidget {
   }
 
   Widget _gradientText(
+    BuildContext context,
     String text, {
     required double fontSize,
     FontWeight fontWeight = FontWeight.normal,
     int maxLines = 1,
   }) {
+    final gradient = _accentGradient(Theme.of(context).colorScheme.primary);
+
     return ShaderMask(
-      shaderCallback: (bounds) {
-        return orangeGradient.createShader(bounds);
-      },
+      shaderCallback: gradient.createShader,
       blendMode: BlendMode.srcIn,
       child: Text(
         text,
@@ -282,6 +308,9 @@ class TaskCard extends StatelessWidget {
       stream: Stream<int>.periodic(const Duration(seconds: 1), (tick) => tick),
       builder: (context, snapshot) {
         final provider = context.read<TodoProvider>();
+        final scheme = Theme.of(context).colorScheme;
+        final primary = scheme.primary;
+        final muted = scheme.onSurfaceVariant;
         final isRunning = todo.isTimerRunning;
         final elapsedSeconds = todo.elapsedWorkSeconds;
         final hasTrackedTime = todo.trackedSeconds > 0;
@@ -291,18 +320,18 @@ class TaskCard extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
           decoration: BoxDecoration(
-            color: surface,
+            color: Color.lerp(scheme.surface, primary, 0.055),
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color: isRunning
-                  ? brightOrange.withValues(alpha: 0.75)
-                  : const Color(0xFF49301E),
+                  ? primary.withValues(alpha: 0.75)
+                  : scheme.outlineVariant,
               width: isRunning ? 1.1 : 0.8,
             ),
             boxShadow: isRunning
                 ? [
                     BoxShadow(
-                      color: brightOrange.withValues(alpha: 0.10),
+                      color: primary.withValues(alpha: 0.10),
                       blurRadius: 12,
                       spreadRadius: 0.5,
                     ),
@@ -320,18 +349,18 @@ class TaskCard extends StatelessWidget {
                       isRunning ? Icons.timer_rounded : Icons.timer_outlined,
                       key: ValueKey(isRunning),
                       size: 16,
-                      color: isRunning ? brightOrange : mutedWhite,
+                      color: isRunning ? primary : muted,
                     ),
                   ),
                   const SizedBox(width: 6),
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'FOCUS TIME',
                       style: TextStyle(
                         fontSize: 9,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 0.9,
-                        color: mutedWhite,
+                        color: muted,
                       ),
                     ),
                   ),
@@ -339,16 +368,16 @@ class TaskCard extends StatelessWidget {
                     Container(
                       width: 6,
                       height: 6,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFE6A15A),
+                      decoration: BoxDecoration(
+                        color: primary,
                         shape: BoxShape.circle,
                       ),
                     ),
                     const SizedBox(width: 5),
-                    const Text(
+                    Text(
                       'LIVE',
                       style: TextStyle(
-                        color: brightOrange,
+                        color: primary,
                         fontSize: 8,
                         fontWeight: FontWeight.w900,
                         letterSpacing: 0.8,
@@ -357,6 +386,7 @@ class TaskCard extends StatelessWidget {
                     const SizedBox(width: 7),
                   ],
                   _gradientText(
+                    context,
                     _formatDuration(elapsedSeconds),
                     fontSize: 12,
                     fontWeight: FontWeight.w900,
@@ -368,6 +398,7 @@ class TaskCard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: _timerButton(
+                      context: context,
                       label: isRunning
                           ? 'Pause'
                           : hasTrackedTime
@@ -392,6 +423,7 @@ class TaskCard extends StatelessWidget {
                     const SizedBox(width: 7),
                     Expanded(
                       child: _timerButton(
+                        context: context,
                         label: 'Complete',
                         icon: Icons.check_rounded,
                         filled: false,
@@ -411,11 +443,14 @@ class TaskCard extends StatelessWidget {
   }
 
   Widget _timerButton({
+    required BuildContext context,
     required String label,
     required IconData icon,
     required bool filled,
     required VoidCallback onPressed,
   }) {
+    final scheme = Theme.of(context).colorScheme;
+
     return SizedBox(
       height: 32,
       child: filled
@@ -431,8 +466,8 @@ class TaskCard extends StatelessWidget {
               ),
               style: FilledButton.styleFrom(
                 padding: const EdgeInsets.symmetric(horizontal: 7),
-                backgroundColor: orange,
-                foregroundColor: warmWhite,
+                backgroundColor: scheme.primary,
+                foregroundColor: scheme.onPrimary,
                 minimumSize: Size.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 shape: RoundedRectangleBorder(
@@ -452,8 +487,11 @@ class TaskCard extends StatelessWidget {
               ),
               style: OutlinedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(horizontal: 7),
-                foregroundColor: brightOrange,
-                side: const BorderSide(color: Color(0xFF9A542B), width: 0.9),
+                foregroundColor: scheme.primary,
+                side: BorderSide(
+                  color: scheme.primary.withValues(alpha: 0.65),
+                  width: 0.9,
+                ),
                 minimumSize: Size.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 shape: RoundedRectangleBorder(
@@ -479,7 +517,10 @@ class TaskCard extends StatelessWidget {
         '${seconds.toString().padLeft(2, '0')}';
   }
 
-  Widget _topRow() {
+  Widget _topRow(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final primary = scheme.primary;
+
     return Row(
       children: [
         Material(
@@ -503,7 +544,7 @@ class TaskCard extends StatelessWidget {
                       : Icons.radio_button_unchecked_rounded,
                   key: ValueKey(todo.done),
                   size: 22,
-                  color: todo.done ? brightOrange : lightOrange,
+                  color: todo.done ? primary : scheme.onSurfaceVariant,
                 ),
               ),
             ),
@@ -511,14 +552,14 @@ class TaskCard extends StatelessWidget {
         ),
         const Spacer(),
         if (todo.important)
-          const Padding(
-            padding: EdgeInsets.only(right: 6),
-            child: Icon(Icons.star_rounded, size: 18, color: Color(0xFFE6A15A)),
+          Padding(
+            padding: const EdgeInsets.only(right: 6),
+            child: Icon(Icons.star_rounded, size: 18, color: primary),
           ),
         if (todo.pinned)
-          const Padding(
-            padding: EdgeInsets.only(right: 6),
-            child: Icon(Icons.push_pin_rounded, size: 15, color: brightOrange),
+          Padding(
+            padding: const EdgeInsets.only(right: 6),
+            child: Icon(Icons.push_pin_rounded, size: 15, color: primary),
           ),
         SizedBox(
           width: 30,
@@ -526,13 +567,9 @@ class TaskCard extends StatelessWidget {
           child: PopupMenuButton<String>(
             padding: EdgeInsets.zero,
             tooltip: 'Task actions',
-            color: const Color(0xFF21140F),
+            color: scheme.surface,
             elevation: 12,
-            icon: const Icon(
-              Icons.more_horiz_rounded,
-              size: 22,
-              color: brightOrange,
-            ),
+            icon: Icon(Icons.more_horiz_rounded, size: 22, color: primary),
             onSelected: (action) {
               switch (action) {
                 case 'details':
@@ -556,30 +593,39 @@ class TaskCard extends StatelessWidget {
               }
             },
             itemBuilder: (context) => [
-              _menuItem('details', Icons.visibility_outlined, 'View details'),
               _menuItem(
+                context,
+                'details',
+                Icons.visibility_outlined,
+                'View details',
+              ),
+              _menuItem(
+                context,
                 'toggle',
                 todo.done
                     ? Icons.radio_button_unchecked
                     : Icons.check_circle_outline,
                 todo.done ? 'Mark pending' : 'Mark complete',
               ),
-              _menuItem('edit', Icons.edit_outlined, 'Edit task'),
+              _menuItem(context, 'edit', Icons.edit_outlined, 'Edit task'),
               _menuItem(
+                context,
                 'pin',
                 todo.pinned ? Icons.push_pin : Icons.push_pin_outlined,
                 todo.pinned ? 'Unpin task' : 'Pin task',
               ),
               _menuItem(
+                context,
                 'important',
                 todo.important ? Icons.star : Icons.star_border,
                 todo.important ? 'Remove importance' : 'Mark important',
               ),
               _menuItem(
+                context,
                 'delete',
                 Icons.delete_outline,
                 'Delete task',
-                color: const Color(0xFFD77B58),
+                color: Theme.of(context).colorScheme.error,
               ),
             ],
           ),
@@ -589,22 +635,25 @@ class TaskCard extends StatelessWidget {
   }
 
   PopupMenuItem<String> _menuItem(
+    BuildContext context,
     String value,
     IconData icon,
     String title, {
     Color? color,
   }) {
+    final scheme = Theme.of(context).colorScheme;
+
     return PopupMenuItem<String>(
       value: value,
       child: Row(
         children: [
-          Icon(icon, size: 19, color: color ?? brightOrange),
+          Icon(icon, size: 19, color: color ?? scheme.primary),
           const SizedBox(width: 10),
           Flexible(
             child: Text(
               title,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: paleOrange, fontSize: 13),
+              style: TextStyle(color: scheme.onSurface, fontSize: 13),
             ),
           ),
         ],
@@ -612,7 +661,12 @@ class TaskCard extends StatelessWidget {
     );
   }
 
-  Widget _tag(String label, {required Color accent, required IconData icon}) {
+  Widget _tag(
+    BuildContext context,
+    String label, {
+    required Color accent,
+    required IconData icon,
+  }) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
       decoration: BoxDecoration(
@@ -639,7 +693,7 @@ class TaskCard extends StatelessWidget {
     );
   }
 
-  Widget _priorityTag() {
+  Widget _priorityTag(BuildContext context) {
     final priority = todo.priority.name.toLowerCase();
 
     final Color accent;
@@ -647,50 +701,50 @@ class TaskCard extends StatelessWidget {
 
     switch (priority) {
       case 'high':
-        accent = const Color(0xFFFF7043);
+        accent = const Color(0xFFE35D4F);
         icon = Icons.keyboard_double_arrow_up_rounded;
         break;
       case 'medium':
-        accent = const Color(0xFFFFB347);
+        accent = const Color(0xFFD99A35);
         icon = Icons.remove_rounded;
         break;
       case 'low':
-        accent = const Color(0xFF8BC9A5);
+        accent = const Color(0xFF399B68);
         icon = Icons.keyboard_double_arrow_down_rounded;
         break;
       default:
-        accent = lightOrange;
+        accent = Theme.of(context).colorScheme.primary;
         icon = Icons.flag_outlined;
     }
 
-    return _tag(priority.toUpperCase(), accent: accent, icon: icon);
+    return _tag(context, priority.toUpperCase(), accent: accent, icon: icon);
   }
 
-  Widget _categoryTag() {
+  Widget _categoryTag(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
+
     return _tag(
+      context,
       todo.category.name.toUpperCase(),
-      accent: const Color(0xFFFFC078),
+      accent: primary,
       icon: Icons.sell_outlined,
     );
   }
 
-  Widget _dateRow() {
+  Widget _dateRow(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final dueDate = todo.completionDate;
 
     if (dueDate == null) {
       return Row(
         children: [
-          const Icon(
-            Icons.calendar_today_outlined,
-            size: 12,
-            color: brightOrange,
-          ),
+          Icon(Icons.calendar_today_outlined, size: 12, color: scheme.primary),
           const SizedBox(width: 6),
           Text(
             todo.done ? 'Completed' : 'No due date',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 10,
-              color: mutedWhite,
+              color: scheme.onSurfaceVariant,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -704,12 +758,12 @@ class TaskCard extends StatelessWidget {
     final daysLeft = dueDay.difference(today).inDays;
 
     final dateColor = todo.done
-        ? const Color(0xFFB87333)
+        ? scheme.onSurfaceVariant
         : daysLeft < 0
-        ? const Color(0xFFFF7043)
+        ? const Color(0xFFE35D4F)
         : daysLeft == 0
-        ? const Color(0xFFFF9A35)
-        : const Color(0xFFFFC078);
+        ? const Color(0xFFD98A2B)
+        : scheme.primary;
 
     final dateText = todo.done
         ? 'Completed'

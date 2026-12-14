@@ -30,18 +30,27 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
 
   String? _errorMessage;
 
-  static const Color _background = Color(0xFF120B08);
-  static const Color _deepOrange = Color(0xFFA94E1D);
-  static const Color _orange = Color(0xFFC96828);
-  static const Color _lightOrange = Color(0xFFE6A15A);
-  static const Color _text = Color(0xFFF5E6D3);
-  static const Color _muted = Color(0xFFB9A28E);
+  Color get _background => Theme.of(context).colorScheme.surface;
 
-  static const LinearGradient _luxuryGradient = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [_deepOrange, _orange, _lightOrange],
-  );
+  Color get _deepOrange => Theme.of(context).colorScheme.primary;
+
+  Color get _orange => Theme.of(context).colorScheme.secondary;
+
+  Color get _lightOrange => Theme.of(context).colorScheme.tertiary;
+
+  Color get _text => Theme.of(context).colorScheme.onSurface;
+
+  Color get _muted => Theme.of(context).colorScheme.onSurfaceVariant;
+
+  LinearGradient get _luxuryGradient {
+    final scheme = Theme.of(context).colorScheme;
+
+    return LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [scheme.primary, scheme.secondary, scheme.tertiary],
+    );
+  }
 
   @override
   void initState() {
@@ -168,10 +177,13 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
           height: 76,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            gradient: const LinearGradient(
+            gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [Color(0xFF392317), Color(0xFF170D09)],
+              colors: [
+                Theme.of(context).colorScheme.surfaceContainerHighest,
+                Theme.of(context).colorScheme.surfaceContainerLow,
+              ],
             ),
             border: Border.all(
               color: _lightOrange.withValues(alpha: 0.75),
@@ -190,7 +202,7 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
               ),
             ],
           ),
-          child: const Icon(
+          child: Icon(
             Icons.auto_awesome_rounded,
             color: _lightOrange,
             size: 37,
@@ -230,7 +242,7 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
           ),
         ),
         const SizedBox(height: 11),
-        const Text(
+        Text(
           'PLAN WITH PURPOSE. ACHIEVE WITH EASE.',
           textAlign: TextAlign.center,
           style: TextStyle(
@@ -255,8 +267,11 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
       height: 51,
       decoration: BoxDecoration(
         gradient: onPressed == null
-            ? const LinearGradient(
-                colors: [Color(0xFF594032), Color(0xFF39251A)],
+            ? LinearGradient(
+                colors: [
+                  Theme.of(context).colorScheme.surfaceContainerHighest,
+                  Theme.of(context).colorScheme.surfaceContainerLow,
+                ],
               )
             : _luxuryGradient,
         borderRadius: BorderRadius.circular(15),
@@ -283,7 +298,7 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
           ),
         ),
         child: loading
-            ? const SizedBox(
+            ? SizedBox(
                 height: 22,
                 width: 22,
                 child: CircularProgressIndicator(color: _text, strokeWidth: 2),
@@ -314,11 +329,7 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
       keyboardType: TextInputType.name,
       textInputAction: TextInputAction.next,
       autofillHints: const [AutofillHints.name],
-      style: const TextStyle(
-        color: _text,
-        fontSize: 14,
-        fontWeight: FontWeight.w600,
-      ),
+      style: TextStyle(color: _text, fontSize: 14, fontWeight: FontWeight.w600),
       decoration: _fieldDecoration(
         label: 'Full name',
         icon: Icons.person_outline_rounded,
@@ -348,15 +359,16 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
   }) {
     return InputDecoration(
       labelText: label,
-      labelStyle: const TextStyle(color: _muted, fontSize: 12),
-      floatingLabelStyle: const TextStyle(
+      labelStyle: TextStyle(color: _muted, fontSize: 12),
+      floatingLabelStyle: TextStyle(
         color: _lightOrange,
         fontWeight: FontWeight.w700,
       ),
       prefixIcon: Icon(icon, color: _lightOrange, size: 20),
       suffixIcon: suffixIcon,
       filled: true,
-      fillColor: const Color(0xFF170F0B),
+
+      fillColor: Theme.of(context).colorScheme.surfaceContainerLow,
       contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 16),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
@@ -367,15 +379,15 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: _lightOrange, width: 1.4),
+        borderSide: BorderSide(color: _lightOrange, width: 1.4),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Colors.redAccent),
+        borderSide: BorderSide(color: Colors.redAccent),
       ),
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Colors.redAccent, width: 1.4),
+        borderSide: BorderSide(color: Colors.redAccent, width: 1.4),
       ),
     );
   }
@@ -390,11 +402,7 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
       controller: controller,
       obscureText: password && _obscurePassword,
       textAlign: TextAlign.start,
-      style: const TextStyle(
-        color: _text,
-        fontSize: 14,
-        fontWeight: FontWeight.w600,
-      ),
+      style: TextStyle(color: _text, fontSize: 14, fontWeight: FontWeight.w600),
       keyboardType: password
           ? TextInputType.visiblePassword
           : TextInputType.emailAddress,
@@ -452,10 +460,14 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
       curve: Curves.easeInOut,
       padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 25),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xEE2C1A12), Color(0xF0170D09), Color(0xEE21140F)],
+          colors: [
+            Theme.of(context).colorScheme.surfaceContainerHighest,
+            Theme.of(context).colorScheme.surface,
+            Theme.of(context).colorScheme.surfaceContainerLow,
+          ],
         ),
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
@@ -488,7 +500,7 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
                   _isLogin ? 'Welcome Back' : 'Create Your Account',
                   key: ValueKey(_isLogin),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: _text,
                     fontSize: 23,
                     fontWeight: FontWeight.w900,
@@ -505,7 +517,7 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
                       : 'Start organising your day with purpose.',
                   key: ValueKey('subtitle_$_isLogin'),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: _muted,
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
@@ -587,7 +599,7 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
                       color: _orange.withValues(alpha: 0.2),
                     ),
                   ),
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.symmetric(horizontal: 12),
                     child: Text(
                       'OR',
@@ -663,7 +675,7 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          const ColoredBox(color: _background),
+          ColoredBox(color: _background),
           Positioned(
             top: -150,
             left: -120,
@@ -725,7 +737,7 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
                                         const SizedBox(height: 30),
                                         _buildAuthCard(),
                                         const SizedBox(height: 23),
-                                        const Text(
+                                        Text(
                                           'YOUR DAY. YOUR GOALS. YOUR PROGRESS.',
                                           textAlign: TextAlign.center,
                                           style: TextStyle(
@@ -739,7 +751,7 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
                                     ),
                                   ),
                                 )
-                              : const SizedBox(
+                              : SizedBox(
                                   key: ValueKey('auth-loading'),
                                   height: 100,
                                   child: Center(

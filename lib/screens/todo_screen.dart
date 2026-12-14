@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'settings_screen.dart';
 import '../ai_assistant/screens/assistant_screen.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
@@ -70,13 +71,18 @@ class _TodoScreenState extends State<TodoScreen> {
   int? _lastCompletedCount;
   bool _completionCountInitialized = false;
   OverlayEntry? _celebrationEntry;
-  List<Color> get taskColors => const [
-    Color(0xFFFF6A00),
-    Color(0xFFFF8C00),
-    Color(0xFFFFA726),
-    Color(0xFFFFB74D),
-    Color(0xFFFF5722),
-  ];
+  List<Color> get taskColors {
+    final scheme = Theme.of(context).colorScheme;
+
+    return [
+      scheme.primary,
+      scheme.secondary,
+      scheme.tertiary,
+      scheme.primaryContainer,
+      scheme.secondaryContainer,
+    ];
+  }
+
   void _showCompletionCelebration() {
     if (!mounted || _celebrationEntry != null) return;
 
@@ -101,18 +107,15 @@ class _TodoScreenState extends State<TodoScreen> {
   }
 
   Widget _gradientIcon(IconData icon, {double size = 22}) {
+    final scheme = Theme.of(context).colorScheme;
+
     return ShaderMask(
       blendMode: BlendMode.srcIn,
       shaderCallback: (bounds) {
-        return const LinearGradient(
+        return LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            Color(0xFFFF4500),
-            Color(0xFFFF6A00),
-            Color(0xFFFFA726),
-            Color(0xFFFFB347),
-          ],
+          colors: [scheme.primary, scheme.secondary, scheme.tertiary],
         ).createShader(bounds);
       },
       child: Icon(icon, size: size, color: Colors.white),
@@ -262,17 +265,9 @@ class _TodoScreenState extends State<TodoScreen> {
       initialDate: date ?? DateTime.now(),
       firstDate: DateTime(2026),
       lastDate: DateTime(2100),
-      builder: (context, child) => Theme(
-        data: Theme.of(context).copyWith(
-          colorScheme: const ColorScheme.dark(
-            primary: Color(0xFFFF8C00),
-            onPrimary: Colors.black,
-            surface: Color(0xFF000000),
-            onSurface: Color(0xFFFFB347),
-          ),
-        ),
-        child: child!,
-      ),
+      builder: (context, child) {
+        return Theme(data: Theme.of(context), child: child!);
+      },
     );
   }
 
@@ -311,41 +306,32 @@ class _TodoScreenState extends State<TodoScreen> {
     final shouldSignOut = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
+        final scheme = Theme.of(dialogContext).colorScheme;
+
         return AlertDialog(
-          backgroundColor: Colors.black,
+          backgroundColor: scheme.surface,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
-            side: const BorderSide(color: Color(0xFFFF8C00)),
+            side: BorderSide(color: scheme.primary),
           ),
-          title: const Text(
+          title: Text(
             'Sign Out?',
             style: TextStyle(
-              color: Color(0xFFFFB347),
+              color: scheme.primary,
               fontWeight: FontWeight.bold,
             ),
           ),
-          content: const Text(
+          content: Text(
             'Are you sure you want to sign out of your account?',
-            style: TextStyle(color: Color(0xFFFFA726)),
+            style: TextStyle(color: scheme.onSurface),
           ),
           actions: [
             TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext, false);
-              },
-              child: const Text(
-                'Cancel',
-                style: TextStyle(color: Color(0xFFFFB347)),
-              ),
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel'),
             ),
             ElevatedButton(
-              onPressed: () {
-                Navigator.pop(dialogContext, true);
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFFF8C00),
-                foregroundColor: Colors.black,
-              ),
+              onPressed: () => Navigator.pop(dialogContext, true),
               child: const Text('Sign Out'),
             ),
           ],
@@ -455,7 +441,7 @@ class _TodoScreenState extends State<TodoScreen> {
   }
 
   int taskColumns(double width) {
-    if (width < 600) return 1;
+    if (width < 600) return 2;
     if (width < 900) return 2;
     if (width < 1200) return 3;
     if (width < 1400) return 4;
@@ -471,22 +457,20 @@ class _TodoScreenState extends State<TodoScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final provider = context.watch<TodoProvider>();
     final width = MediaQuery.of(context).size.width;
     final columns = taskColumns(width);
     final gap = contentGap(width);
 
     if (provider.isLoading) {
-      return const Scaffold(
-        backgroundColor: Color(0xFF120B08),
-        body: Center(
-          child: CircularProgressIndicator(color: Color(0xFFFF8C00)),
-        ),
+      return Scaffold(
+        backgroundColor: scheme.surface,
+        body: Center(child: CircularProgressIndicator(color: scheme.primary)),
       );
     }
-
     return Scaffold(
-      backgroundColor: const Color(0xFF120B08),
+      backgroundColor: scheme.surface,
       body: SafeArea(
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
@@ -519,22 +503,17 @@ class _TodoScreenState extends State<TodoScreen> {
         child: Container(
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            gradient: const LinearGradient(
-              colors: [Color(0xFFFFB347), Color(0xFFFF8C00), Color(0xFFE66A00)],
+            gradient: LinearGradient(
+              colors: [scheme.primary, scheme.secondary, scheme.tertiary],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFFFF8C00).withValues(alpha: 0.40),
+                color: scheme.primary.withValues(alpha: 0.35),
                 blurRadius: 20,
                 spreadRadius: 1,
                 offset: const Offset(0, 5),
-              ),
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.45),
-                blurRadius: 8,
-                offset: const Offset(0, 4),
               ),
             ],
           ),
@@ -543,7 +522,7 @@ class _TodoScreenState extends State<TodoScreen> {
             elevation: 0,
             highlightElevation: 0,
             backgroundColor: Colors.transparent,
-            foregroundColor: Colors.black,
+            foregroundColor: scheme.onPrimary,
             shape: const CircleBorder(),
             child: const Icon(Icons.add_rounded, size: 32, weight: 700),
           ),
@@ -590,8 +569,49 @@ class _TodoScreenState extends State<TodoScreen> {
     return 'there';
   }
 
+  double _contrastRatio(Color foreground, Color background) {
+    final foregroundLuminance = foreground.computeLuminance();
+    final backgroundLuminance = background.computeLuminance();
+
+    final lighter = math.max(foregroundLuminance, backgroundLuminance);
+
+    final darker = math.min(foregroundLuminance, backgroundLuminance);
+
+    return (lighter + 0.05) / (darker + 0.05);
+  }
+
+  Color _bestContrastColor(List<Color> backgrounds) {
+    const darkText = Color(0xFF17120D);
+    const lightText = Color(0xFFFFFFFF);
+
+    final darkContrast = backgrounds
+        .map((color) => _contrastRatio(darkText, color))
+        .reduce(math.min);
+
+    final lightContrast = backgrounds
+        .map((color) => _contrastRatio(lightText, color))
+        .reduce(math.min);
+
+    return darkContrast >= lightContrast ? darkText : lightText;
+  }
+
   Widget _welcomeBanner(double width) {
     final isMobile = width < 500;
+    final scheme = Theme.of(context).colorScheme;
+
+    final bannerColors = [
+      scheme.primaryContainer,
+      scheme.surfaceContainerHighest,
+      scheme.surface,
+    ];
+
+    // Select readable text based on the actual banner background.
+    final bannerTextColor = _bestContrastColor(bannerColors);
+
+    // Independently calculate the icon's foreground contrast.
+    final iconColors = [scheme.primary, scheme.secondary];
+
+    final iconForeground = _bestContrastColor(iconColors);
 
     return Container(
       width: double.infinity,
@@ -600,18 +620,16 @@ class _TodoScreenState extends State<TodoScreen> {
         vertical: isMobile ? 15 : 19,
       ),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF382216), Color(0xFF21140F), Color(0xFF170D09)],
+          colors: bannerColors,
         ),
         borderRadius: BorderRadius.circular(17),
-        border: Border.all(
-          color: const Color(0xFFE6A15A).withValues(alpha: 0.38),
-        ),
+        border: Border.all(color: scheme.primary.withValues(alpha: 0.38)),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFFC96828).withValues(alpha: 0.12),
+            color: scheme.primary.withValues(alpha: 0.12),
             blurRadius: 18,
             offset: const Offset(0, 5),
           ),
@@ -626,30 +644,34 @@ class _TodoScreenState extends State<TodoScreen> {
                 Text(
                   _greeting,
                   style: TextStyle(
-                    color: const Color(0xFFE6A15A),
+                    color: bannerTextColor,
                     fontSize: isMobile ? 12 : 14,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w800,
                     letterSpacing: 1.1,
                   ),
                 ),
+
                 const SizedBox(height: 5),
+
                 Text(
                   'Welcome, $_userName!',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: const Color(0xFFF5E6D3),
+                    color: bannerTextColor,
                     fontSize: isMobile ? 21 : 27,
                     fontWeight: FontWeight.w900,
                     letterSpacing: -0.5,
                   ),
                 ),
+
                 const SizedBox(height: 5),
+
                 Text(
                   'Every small step brings you closer to your goals.',
                   maxLines: 2,
                   style: TextStyle(
-                    color: const Color(0xFFB9A28E),
+                    color: bannerTextColor.withValues(alpha: 0.78),
                     fontSize: isMobile ? 10 : 12,
                     height: 1.4,
                   ),
@@ -657,21 +679,24 @@ class _TodoScreenState extends State<TodoScreen> {
               ],
             ),
           ),
+
           const SizedBox(width: 10),
+
           Container(
             width: isMobile ? 47 : 58,
             height: isMobile ? 47 : 58,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              gradient: const LinearGradient(
+              gradient: LinearGradient(
+                colors: iconColors,
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Color(0xFFE6A15A), Color(0xFFC96828)],
               ),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFFC96828).withValues(alpha: 0.3),
+                  color: scheme.primary.withValues(alpha: 0.25),
                   blurRadius: 15,
+                  offset: const Offset(0, 4),
                 ),
               ],
             ),
@@ -683,7 +708,7 @@ class _TodoScreenState extends State<TodoScreen> {
                   : DateTime.now().hour >= 17 && DateTime.now().hour < 21
                   ? Icons.wb_twilight_rounded
                   : Icons.nightlight_round,
-              color: const Color(0xFF21140F),
+              color: iconForeground,
               size: isMobile ? 25 : 31,
             ),
           ),
@@ -693,16 +718,16 @@ class _TodoScreenState extends State<TodoScreen> {
   }
 
   Widget _accountAvatar() {
+    final scheme = Theme.of(context).colorScheme;
+
     return Container(
       width: 34,
       height: 34,
       padding: const EdgeInsets.all(2),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         shape: BoxShape.circle,
         gradient: LinearGradient(
-          colors: [Color(0xFFFF4500), Color(0xFFFF6A00), Color(0xFFFFB347)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+          colors: [scheme.primary, scheme.secondary, scheme.tertiary],
         ),
       ),
       child: ClipOval(
@@ -716,7 +741,7 @@ class _TodoScreenState extends State<TodoScreen> {
                     _gradientIcon(Icons.account_circle_outlined, size: 25),
               )
             : Container(
-                color: const Color(0xFF15100C),
+                color: scheme.surfaceContainerHighest,
                 alignment: Alignment.center,
                 child: _gradientIcon(Icons.account_circle_outlined, size: 25),
               ),
@@ -726,6 +751,8 @@ class _TodoScreenState extends State<TodoScreen> {
 
   Widget _header(double width) {
     final isMobile = width < 500;
+    final scheme = Theme.of(context).colorScheme;
+
     final navigationActions = Row(
       mainAxisAlignment: isMobile
           ? MainAxisAlignment.spaceEvenly
@@ -767,11 +794,13 @@ class _TodoScreenState extends State<TodoScreen> {
         tooltip: 'Account',
         padding: EdgeInsets.zero,
         constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-        color: const Color(0xFF15100C),
+        color: scheme.surface,
         icon: _accountAvatar(),
         onSelected: (value) {
           if (value == 'profile') {
             openProfile();
+          } else if (value == 'settings') {
+            openSettings();
           } else if (value == 'api_tasks') {
             openApiTasks();
           } else if (value == 'sign_out') {
@@ -783,40 +812,50 @@ class _TodoScreenState extends State<TodoScreen> {
             enabled: false,
             child: Text(
               AuthService.instance.currentUser?.email ?? 'Your Account',
-              style: const TextStyle(
-                color: Color(0xFFFFB347),
+              style: TextStyle(
+                color: scheme.onSurface,
                 fontWeight: FontWeight.bold,
               ),
             ),
           ),
           const PopupMenuDivider(),
-          const PopupMenuItem<String>(
+          PopupMenuItem<String>(
             value: 'profile',
             child: Row(
               children: [
-                Icon(Icons.person_outline_rounded, color: Color(0xFFFFB347)),
-                SizedBox(width: 10),
-                Text('My Profile', style: TextStyle(color: Color(0xFFFFB347))),
+                Icon(Icons.person_outline_rounded, color: scheme.primary),
+                const SizedBox(width: 10),
+                Text('My Profile', style: TextStyle(color: scheme.onSurface)),
               ],
             ),
           ),
-          const PopupMenuItem<String>(
+          PopupMenuItem<String>(
+            value: 'settings',
+            child: Row(
+              children: [
+                Icon(Icons.settings_outlined, color: scheme.primary),
+                const SizedBox(width: 10),
+                Text('Settings', style: TextStyle(color: scheme.onSurface)),
+              ],
+            ),
+          ),
+          PopupMenuItem<String>(
             value: 'api_tasks',
             child: Row(
               children: [
-                Icon(Icons.cloud_download_outlined, color: Color(0xFFFFA726)),
-                SizedBox(width: 10),
-                Text('API Tasks', style: TextStyle(color: Color(0xFFFFB347))),
+                Icon(Icons.cloud_download_outlined, color: scheme.primary),
+                const SizedBox(width: 10),
+                Text('API Tasks', style: TextStyle(color: scheme.onSurface)),
               ],
             ),
           ),
-          const PopupMenuItem<String>(
+          PopupMenuItem<String>(
             value: 'sign_out',
             child: Row(
               children: [
-                Icon(Icons.logout, color: Color(0xFFFF5722)),
-                SizedBox(width: 10),
-                Text('Sign Out', style: TextStyle(color: Color(0xFFFF5722))),
+                const Icon(Icons.logout, color: Colors.redAccent),
+                const SizedBox(width: 10),
+                Text('Sign Out', style: TextStyle(color: Colors.redAccent)),
               ],
             ),
           ),
@@ -831,19 +870,22 @@ class _TodoScreenState extends State<TodoScreen> {
           width: isMobile ? 34 : 40,
           height: isMobile ? 34 : 40,
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFFFF4500), Color(0xFFFFA726)],
+            gradient: LinearGradient(
+              colors: [scheme.primary, scheme.secondary],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
             borderRadius: BorderRadius.circular(11),
-            boxShadow: const [
-              BoxShadow(color: Color(0x55FF6A00), blurRadius: 10),
+            boxShadow: [
+              BoxShadow(
+                color: scheme.primary.withValues(alpha: 0.30),
+                blurRadius: 10,
+              ),
             ],
           ),
           child: Icon(
             Icons.check_rounded,
-            color: Colors.black,
+            color: scheme.onPrimary,
             size: isMobile ? 25 : 30,
             weight: 3.5,
           ),
@@ -852,13 +894,8 @@ class _TodoScreenState extends State<TodoScreen> {
         Flexible(
           child: ShaderMask(
             blendMode: BlendMode.srcIn,
-            shaderCallback: (bounds) => const LinearGradient(
-              colors: [
-                Color(0xFFFF4500),
-                Color(0xFFFF6A00),
-                Color(0xFFFFA726),
-                Color(0xFFFFB347),
-              ],
+            shaderCallback: (bounds) => LinearGradient(
+              colors: [scheme.primary, scheme.secondary, scheme.tertiary],
             ).createShader(bounds),
             child: Text(
               'My Todo List',
@@ -883,14 +920,17 @@ class _TodoScreenState extends State<TodoScreen> {
         vertical: isMobile ? 10 : 9,
       ),
       decoration: BoxDecoration(
-        color: const Color(0xFF080808),
+        color: scheme.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFF713000), width: 0.8),
-        boxShadow: const [
+        border: Border.all(
+          color: scheme.primary.withValues(alpha: 0.35),
+          width: 0.8,
+        ),
+        boxShadow: [
           BoxShadow(
-            color: Color(0x1AFF6A00),
+            color: scheme.primary.withValues(alpha: 0.08),
             blurRadius: 14,
-            offset: Offset(0, 4),
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -925,6 +965,13 @@ class _TodoScreenState extends State<TodoScreen> {
     VoidCallback onPressed, {
     bool showLabel = false,
   }) {
+    final scheme = Theme.of(context).colorScheme;
+
+    // Use the accent when it is readable; otherwise use the main text color.
+    final labelColor = _contrastRatio(scheme.primary, scheme.surface) >= 4.5
+        ? scheme.primary
+        : scheme.onSurface;
+
     return HoverLift(
       lift: 4,
       scale: 1.08,
@@ -943,8 +990,8 @@ class _TodoScreenState extends State<TodoScreen> {
           if (showLabel)
             Text(
               tooltip,
-              style: const TextStyle(
-                color: Color(0xFFFFB347),
+              style: TextStyle(
+                color: labelColor,
                 fontSize: 10,
                 fontWeight: FontWeight.w600,
               ),
@@ -955,7 +1002,7 @@ class _TodoScreenState extends State<TodoScreen> {
   }
 
   Widget _statTile(String label, String value, IconData icon) {
-    const foreground = Color(0xFF241006);
+    final scheme = Theme.of(context).colorScheme;
 
     return HoverLift(
       lift: 5,
@@ -965,18 +1012,13 @@ class _TodoScreenState extends State<TodoScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
+          gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [
-              Color(0xFFFF4D00),
-              Color(0xFFFF7900),
-              Color(0xFFFF9A26),
-              Color(0xFFFFC078),
-            ],
+            colors: [scheme.primary, scheme.secondary, scheme.tertiary],
           ),
           borderRadius: BorderRadius.circular(11),
-          border: Border.all(color: const Color(0xFFFFD8A8), width: 0.8),
+          border: Border.all(color: scheme.primaryContainer, width: 0.8),
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(10),
@@ -990,7 +1032,7 @@ class _TodoScreenState extends State<TodoScreen> {
                   height: 45,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: Colors.white.withValues(alpha: 0.13),
+                    color: scheme.onPrimary.withValues(alpha: 0.13),
                   ),
                 ),
               ),
@@ -1004,15 +1046,15 @@ class _TodoScreenState extends State<TodoScreen> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(icon, size: 14, color: foreground),
+                      Icon(icon, size: 14, color: scheme.onPrimary),
                       const SizedBox(height: 1),
                       FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text(
                           value,
                           maxLines: 1,
-                          style: const TextStyle(
-                            color: foreground,
+                          style: TextStyle(
+                            color: scheme.onPrimary,
                             fontSize: 14,
                             fontWeight: FontWeight.w900,
                           ),
@@ -1023,8 +1065,8 @@ class _TodoScreenState extends State<TodoScreen> {
                         child: Text(
                           label,
                           maxLines: 1,
-                          style: const TextStyle(
-                            color: foreground,
+                          style: TextStyle(
+                            color: scheme.onPrimary.withValues(alpha: 0.9),
                             fontSize: 8,
                             fontWeight: FontWeight.w700,
                           ),
@@ -1080,46 +1122,52 @@ class _TodoScreenState extends State<TodoScreen> {
 
   Widget _searchRow(double width) {
     final isMobile = width < 500;
+    final scheme = Theme.of(context).colorScheme;
 
-    const orangeGradient = LinearGradient(
-      colors: [Color(0xFFFF4500), Color(0xFFFF6A00), Color(0xFFFFB347)],
+    final searchGradient = LinearGradient(
+      colors: [scheme.primary, scheme.secondary, scheme.tertiary],
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
     );
 
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF090909),
+        color: scheme.surface,
         borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: const Color(0xFF713000), width: 1),
-        boxShadow: const [
+        border: Border.all(
+          color: scheme.primary.withValues(alpha: 0.35),
+          width: 1,
+        ),
+        boxShadow: [
           BoxShadow(
-            color: Color(0x1AFF6A00),
+            color: scheme.primary.withValues(alpha: 0.08),
             blurRadius: 12,
-            offset: Offset(0, 3),
+            offset: const Offset(0, 3),
           ),
         ],
       ),
       child: TextField(
         controller: search,
         style: TextStyle(
-          color: const Color(0xFFFFD29A),
+          color: scheme.onSurface,
           fontSize: isMobile ? 13 : 14,
           fontWeight: FontWeight.w500,
         ),
-        cursorColor: const Color(0xFFFF8C00),
+        cursorColor: scheme.primary,
         decoration: InputDecoration(
           hintText: 'Search your tasks...',
           hintStyle: TextStyle(
-            color: Colors.white38,
+            color: scheme.onSurfaceVariant,
             fontSize: isMobile ? 12 : 13,
           ),
           prefixIcon: Padding(
             padding: const EdgeInsets.all(12),
             child: ShaderMask(
               blendMode: BlendMode.srcIn,
-              shaderCallback: (bounds) => orangeGradient.createShader(bounds),
-              child: const Icon(
+              shaderCallback: (bounds) => searchGradient.createShader(bounds),
+              child: Icon(
                 Icons.search_rounded,
-                color: Colors.white,
+                color: scheme.primary,
                 size: 23,
               ),
             ),
@@ -1129,10 +1177,11 @@ class _TodoScreenState extends State<TodoScreen> {
                   tooltip: 'Clear Search',
                   onPressed: () {
                     search.clear();
+                    setState(() {});
                   },
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.close_rounded,
-                    color: Color(0xFFFFA726),
+                    color: scheme.primary,
                     size: 19,
                   ),
                 )
@@ -1147,9 +1196,10 @@ class _TodoScreenState extends State<TodoScreen> {
   Widget _progress(double width) {
     final percentage = progress.clamp(0.0, 1.0).toDouble();
     final isMobile = width < 500;
+    final scheme = Theme.of(context).colorScheme;
 
-    const orangeGradient = LinearGradient(
-      colors: [Color(0xFFFF4500), Color(0xFFFF6A00), Color(0xFFFFB347)],
+    final themeGradient = LinearGradient(
+      colors: [scheme.primary, scheme.secondary, scheme.tertiary],
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
     );
@@ -1161,14 +1211,17 @@ class _TodoScreenState extends State<TodoScreen> {
         horizontal: isMobile ? 12 : 18,
       ),
       decoration: BoxDecoration(
-        color: const Color(0xFF090909),
+        color: scheme.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFF713000), width: 1),
-        boxShadow: const [
+        border: Border.all(
+          color: scheme.primary.withValues(alpha: 0.35),
+          width: 1,
+        ),
+        boxShadow: [
           BoxShadow(
-            color: Color(0x22FF6A00),
+            color: scheme.primary.withValues(alpha: 0.10),
             blurRadius: 16,
-            offset: Offset(0, 4),
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -1180,15 +1233,18 @@ class _TodoScreenState extends State<TodoScreen> {
                 width: 32,
                 height: 32,
                 decoration: BoxDecoration(
-                  gradient: orangeGradient,
+                  gradient: themeGradient,
                   borderRadius: BorderRadius.circular(9),
-                  boxShadow: const [
-                    BoxShadow(color: Color(0x44FF6A00), blurRadius: 9),
+                  boxShadow: [
+                    BoxShadow(
+                      color: scheme.primary.withValues(alpha: 0.25),
+                      blurRadius: 9,
+                    ),
                   ],
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.bolt_rounded,
-                  color: Colors.black,
+                  color: scheme.onPrimary,
                   size: 21,
                 ),
               ),
@@ -1197,7 +1253,7 @@ class _TodoScreenState extends State<TodoScreen> {
                 child: ShaderMask(
                   blendMode: BlendMode.srcIn,
                   shaderCallback: (bounds) =>
-                      orangeGradient.createShader(bounds),
+                      themeGradient.createShader(bounds),
                   child: Text(
                     'DAILY PROGRESS',
                     style: TextStyle(
@@ -1215,14 +1271,16 @@ class _TodoScreenState extends State<TodoScreen> {
                   vertical: 5,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF211208),
+                  color: scheme.primaryContainer,
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: const Color(0xFF713000)),
+                  border: Border.all(
+                    color: scheme.primary.withValues(alpha: 0.35),
+                  ),
                 ),
-                child: const Text(
+                child: Text(
                   'TODAY',
                   style: TextStyle(
-                    color: Color(0xFFFFB347),
+                    color: scheme.onPrimaryContainer,
                     fontSize: 9,
                     fontWeight: FontWeight.bold,
                     letterSpacing: 1,
@@ -1236,14 +1294,21 @@ class _TodoScreenState extends State<TodoScreen> {
             height: isMobile ? 100 : 115,
             width: isMobile ? 200 : 220,
             child: CustomPaint(
-              painter: _SpeedometerPainter(progress: percentage),
+              painter: _SpeedometerPainter(
+                progress: percentage,
+                primary: scheme.primary,
+                secondary: scheme.secondary,
+                tertiary: scheme.tertiary,
+                trackColor: scheme.surfaceContainerHighest,
+                tickColor: scheme.onSurfaceVariant,
+              ),
               child: Center(
                 child: Padding(
                   padding: const EdgeInsets.only(top: 30),
                   child: ShaderMask(
                     blendMode: BlendMode.srcIn,
                     shaderCallback: (bounds) =>
-                        orangeGradient.createShader(bounds),
+                        themeGradient.createShader(bounds),
                     child: Text(
                       '${(percentage * 100).round()}%',
                       style: TextStyle(
@@ -1259,10 +1324,10 @@ class _TodoScreenState extends State<TodoScreen> {
             ),
           ),
           const SizedBox(height: 4),
-          const Text(
+          Text(
             'TASKS COMPLETED',
             style: TextStyle(
-              color: Color(0xFFFFB347),
+              color: scheme.primary,
               fontSize: 10,
               fontWeight: FontWeight.w600,
               letterSpacing: 2,
@@ -1274,10 +1339,8 @@ class _TodoScreenState extends State<TodoScreen> {
             child: LinearProgressIndicator(
               value: percentage,
               minHeight: 5,
-              backgroundColor: const Color(0xFF292019),
-              valueColor: const AlwaysStoppedAnimation<Color>(
-                Color(0xFFFF8C00),
-              ),
+              backgroundColor: scheme.surfaceContainerHighest,
+              valueColor: AlwaysStoppedAnimation<Color>(scheme.primary),
             ),
           ),
         ],
@@ -1287,26 +1350,33 @@ class _TodoScreenState extends State<TodoScreen> {
 
   Widget _tasks(double width, int columns, double gap) {
     final tasks = filtered;
+    final scheme = Theme.of(context).colorScheme;
 
     if (tasks.isEmpty) {
       return Container(
         width: double.infinity,
         padding: const EdgeInsets.all(30),
         decoration: BoxDecoration(
-          color: Colors.black,
+          color: scheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFFF8C00)),
+          border: Border.all(color: scheme.primary.withValues(alpha: 0.35)),
         ),
-        child: const Column(
+        child: Column(
           children: [
-            Icon(Icons.task_alt, size: 45, color: Color(0xFFFF8C00)),
-            SizedBox(height: 8),
+            Icon(Icons.task_alt, size: 45, color: scheme.primary),
+            const SizedBox(height: 8),
             Text(
               'No Tasks Found',
               style: TextStyle(
                 fontWeight: FontWeight.bold,
-                color: Color(0xFFFFA726),
+                color: scheme.onSurface,
               ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Try changing your filters or adding a new task.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
             ),
           ],
         ),
@@ -1349,6 +1419,7 @@ class _TodoScreenState extends State<TodoScreen> {
       builder: (sheet) {
         final width = MediaQuery.of(sheet).size.width;
         final height = MediaQuery.of(sheet).size.height;
+        final scheme = Theme.of(sheet).colorScheme;
 
         final columns = width < 500
             ? 2
@@ -1360,9 +1431,12 @@ class _TodoScreenState extends State<TodoScreen> {
           borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
           child: Container(
             height: height * 0.85,
-            decoration: const BoxDecoration(
-              color: Color(0xFF120B08),
-              borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+            decoration: BoxDecoration(
+              color: scheme.surface,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(26),
+              ),
+              border: Border.all(color: scheme.primary.withValues(alpha: 0.30)),
             ),
             child: SafeArea(
               child: SingleChildScrollView(
@@ -1374,7 +1448,8 @@ class _TodoScreenState extends State<TodoScreen> {
                       width: 42,
                       height: 5,
                       decoration: BoxDecoration(
-                        color: Colors.transparent,
+                        color: Theme.of(sheet).colorScheme.onSurfaceVariant
+                            .withValues(alpha: 0.35),
                         borderRadius: BorderRadius.circular(10),
                       ),
                     ),
@@ -1397,6 +1472,7 @@ class _TodoScreenState extends State<TodoScreen> {
                             });
                             Navigator.pop(sheet);
                           },
+                          context: sheet,
                         );
                       }).toList(),
                     ),
@@ -1419,6 +1495,7 @@ class _TodoScreenState extends State<TodoScreen> {
                             });
                             Navigator.pop(sheet);
                           },
+                          context: sheet,
                         );
                       }).toList(),
                     ),
@@ -1441,6 +1518,7 @@ class _TodoScreenState extends State<TodoScreen> {
                             });
                             Navigator.pop(sheet);
                           },
+                          context: sheet,
                         ),
                         ...Category.values.map((value) {
                           return optionCard(
@@ -1453,6 +1531,7 @@ class _TodoScreenState extends State<TodoScreen> {
                               });
                               Navigator.pop(sheet);
                             },
+                            context: sheet,
                           );
                         }),
                       ],
@@ -1507,6 +1586,13 @@ class _TodoScreenState extends State<TodoScreen> {
     );
   }
 
+  void openSettings() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const SettingsScreen()),
+    );
+  }
+
   Future<void> openProfile() async {
     await Navigator.push(
       context,
@@ -1558,22 +1644,45 @@ class _CompletionCelebrationState extends State<_CompletionCelebration>
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    final background = scheme.surfaceContainerHighest;
+    final primary = scheme.primary;
+    final foreground = scheme.onSurface;
+    final mutedForeground = scheme.onSurfaceVariant;
+
+    final celebrationColors = [
+      scheme.primary,
+      scheme.secondary,
+      scheme.tertiary,
+      scheme.onSurface,
+      scheme.onPrimary,
+      scheme.onSecondary,
+    ];
+
     return IgnorePointer(
       child: Material(
         color: Colors.transparent,
         child: Stack(
           children: [
             Positioned.fill(
-              child: CustomPaint(painter: _ConfettiPainter(_controller)),
+              child: CustomPaint(
+                painter: _ConfettiPainter(
+                  _controller,
+                  colors: celebrationColors,
+                ),
+              ),
             ),
             Center(
               child: AnimatedBuilder(
                 animation: _controller,
                 builder: (context, child) {
                   final progress = _controller.value;
+
                   final scale = Curves.elasticOut.transform(
                     (progress * 2.5).clamp(0.0, 1.0).toDouble(),
                   );
+
                   return Opacity(
                     opacity: (1 - progress * 0.45).clamp(0.0, 1.0).toDouble(),
                     child: Transform.scale(scale: scale, child: child),
@@ -1585,50 +1694,45 @@ class _CompletionCelebrationState extends State<_CompletionCelebration>
                     vertical: 20,
                   ),
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
                       colors: [
-                        Color(0xFF382216),
-                        Color(0xFF21140F),
-                        Color(0xFF170D09),
+                        Color.lerp(background, primary, 0.16)!,
+                        background,
+                        scheme.surface,
                       ],
                     ),
                     borderRadius: BorderRadius.circular(22),
                     border: Border.all(
-                      color: const Color(0xFFE6A15A),
+                      color: primary.withValues(alpha: 0.75),
                       width: 1.3,
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: const Color(0xFFC96828).withValues(alpha: 0.35),
+                        color: primary.withValues(alpha: 0.28),
                         blurRadius: 30,
                         spreadRadius: 3,
                       ),
                     ],
                   ),
-                  child: const Column(
+                  child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        Icons.celebration_rounded,
-                        color: Color(0xFFE6A15A),
-                        size: 43,
-                      ),
-                      SizedBox(height: 10),
+                      Icon(Icons.celebration_rounded, color: primary, size: 43),
+                      const SizedBox(height: 10),
                       Text(
                         'Task Completed!',
                         style: TextStyle(
-                          color: Color(0xFFF5E6D3),
+                          color: foreground,
                           fontSize: 19,
                           fontWeight: FontWeight.w900,
                         ),
                       ),
-                      SizedBox(height: 5),
+                      const SizedBox(height: 5),
                       Text(
                         'Another goal achieved.',
-                        style: TextStyle(
-                          color: Color(0xFFB9A28E),
-                          fontSize: 12,
-                        ),
+                        style: TextStyle(color: mutedForeground, fontSize: 12),
                       ),
                     ],
                   ),
@@ -1644,19 +1748,15 @@ class _CompletionCelebrationState extends State<_CompletionCelebration>
 
 class _ConfettiPainter extends CustomPainter {
   final Animation<double> animation;
+  final List<Color> colors;
 
-  _ConfettiPainter(this.animation) : super(repaint: animation);
-
-  static const List<Color> _colors = [
-    Color(0xFFC96828),
-    Color(0xFFE6A15A),
-    Color(0xFFF5E6D3),
-    Color(0xFFFFB347),
-    Color(0xFFB87333),
-  ];
+  _ConfettiPainter(this.animation, {required this.colors})
+    : super(repaint: animation);
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (colors.isEmpty) return;
+
     final random = math.Random(18);
     final progress = animation.value;
 
@@ -1671,8 +1771,9 @@ class _ConfettiPainter extends CustomPainter {
       final y = -30 + progress * (size.height + 60) * speed;
 
       final opacity = (1 - progress * 0.65).clamp(0.0, 1.0).toDouble();
-      final paint = Paint()
-        ..color = _colors[i % _colors.length].withValues(alpha: opacity);
+
+      final particlePaint = Paint()
+        ..color = colors[i % colors.length].withValues(alpha: opacity);
 
       canvas.save();
       canvas.translate(x, y);
@@ -1687,7 +1788,7 @@ class _ConfettiPainter extends CustomPainter {
           ),
           const Radius.circular(2),
         ),
-        paint,
+        particlePaint,
       );
 
       canvas.restore();
@@ -1695,19 +1796,35 @@ class _ConfettiPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _ConfettiPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _ConfettiPainter oldDelegate) {
+    if (oldDelegate.animation != animation) return true;
+    if (oldDelegate.colors.length != colors.length) return true;
+
+    for (int i = 0; i < colors.length; i++) {
+      if (oldDelegate.colors[i] != colors[i]) return true;
+    }
+
+    return false;
+  }
 }
 
 class _SpeedometerPainter extends CustomPainter {
   final double progress;
 
-  const _SpeedometerPainter({required this.progress});
+  final Color primary;
+  final Color secondary;
+  final Color tertiary;
+  final Color trackColor;
+  final Color tickColor;
 
-  static const Color _deepOrange = Color(0xFFFF4500);
-  static const Color _orange = Color(0xFFFF6A00);
-  static const Color _lightOrange = Color(0xFFFFB347);
-  static const Color _trackColor = Color(0xFF302019);
-  static const Color _tickColor = Color(0xFF050505);
+  const _SpeedometerPainter({
+    required this.progress,
+    required this.primary,
+    required this.secondary,
+    required this.tertiary,
+    required this.trackColor,
+    required this.tickColor,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -1722,16 +1839,16 @@ class _SpeedometerPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 10
       ..strokeCap = StrokeCap.round
-      ..color = _trackColor;
+      ..color = trackColor;
 
     final progressPaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 10
       ..strokeCap = StrokeCap.round
-      ..shader = const LinearGradient(
+      ..shader = LinearGradient(
         begin: Alignment.centerLeft,
         end: Alignment.centerRight,
-        colors: [_deepOrange, _orange, _lightOrange],
+        colors: [primary, secondary, tertiary],
       ).createShader(rect);
 
     canvas.drawArc(rect, startAngle, sweepAngle, false, trackPaint);
@@ -1773,7 +1890,7 @@ class _SpeedometerPainter extends CustomPainter {
       );
 
       final tickPaint = Paint()
-        ..color = _tickColor
+        ..color = tickColor
         ..style = PaintingStyle.stroke
         ..strokeWidth = isMajorTick ? 2.8 : 1.6
         ..strokeCap = StrokeCap.round;
@@ -1784,13 +1901,19 @@ class _SpeedometerPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _SpeedometerPainter oldDelegate) {
-    return oldDelegate.progress != progress;
+    return oldDelegate.progress != progress ||
+        oldDelegate.primary != primary ||
+        oldDelegate.secondary != secondary ||
+        oldDelegate.tertiary != tertiary ||
+        oldDelegate.trackColor != trackColor ||
+        oldDelegate.tickColor != tickColor;
   }
 }
 
 class TaskDetailsSheet extends StatelessWidget {
   final Todo todo;
   final int columns;
+
   final String status;
   final String priority;
   final String category;
@@ -1799,6 +1922,7 @@ class TaskDetailsSheet extends StatelessWidget {
   final String pinned;
   final String description;
   final String? completionDate;
+
   final VoidCallback onEdit;
   final VoidCallback onDelete;
 
@@ -1818,19 +1942,9 @@ class TaskDetailsSheet extends StatelessWidget {
     required this.onDelete,
   });
 
-  static const Color _surface = Color(0xFF21140F);
-  static const Color _amber = Color(0xFFE6A15A);
-  static const Color _orange = Color(0xFFC96828);
-  static const Color _text = Color(0xFFF5E6D3);
-  static const Color _muted = Color(0xFFB9A28E);
+  Widget infoCard(BuildContext context, String title, String value) {
+    final scheme = Theme.of(context).colorScheme;
 
-  static const LinearGradient _accentGradient = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [Color(0xFFA94E1D), Color(0xFFC96828), Color(0xFFE6A15A)],
-  );
-
-  Widget infoCard(String title, String value) {
     final icon = switch (title) {
       'Status' => Icons.check_circle_outline_rounded,
       'Priority' => Icons.flag_outlined,
@@ -1846,16 +1960,16 @@ class TaskDetailsSheet extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF2C1A12), Color(0xFF1B100B)],
+          colors: [scheme.surfaceContainerHighest, scheme.surface],
         ),
         borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: _orange.withValues(alpha: 0.28)),
+        border: Border.all(color: scheme.primary.withValues(alpha: 0.28)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.22),
+            color: scheme.shadow.withValues(alpha: 0.15),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -1864,13 +1978,13 @@ class TaskDetailsSheet extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, color: _amber, size: 21),
+          Icon(icon, color: scheme.primary, size: 21),
           const SizedBox(height: 9),
           Text(
             title.toUpperCase(),
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: _muted,
+            style: TextStyle(
+              color: scheme.onSurfaceVariant,
               fontSize: 9,
               fontWeight: FontWeight.w800,
               letterSpacing: 1.1,
@@ -1882,8 +1996,8 @@ class TaskDetailsSheet extends StatelessWidget {
             textAlign: TextAlign.center,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: _text,
+            style: TextStyle(
+              color: scheme.onSurface,
               fontSize: 12,
               fontWeight: FontWeight.w800,
             ),
@@ -1893,15 +2007,17 @@ class TaskDetailsSheet extends StatelessWidget {
     );
   }
 
-  Widget sectionTitle(String title, IconData icon) {
+  Widget sectionTitle(BuildContext context, String title, IconData icon) {
+    final scheme = Theme.of(context).colorScheme;
+
     return Row(
       children: [
-        Icon(icon, color: _amber, size: 17),
+        Icon(icon, color: scheme.primary, size: 17),
         const SizedBox(width: 9),
         Text(
           title,
-          style: const TextStyle(
-            color: _text,
+          style: TextStyle(
+            color: scheme.onSurface,
             fontSize: 11,
             fontWeight: FontWeight.w900,
             letterSpacing: 1.2,
@@ -1909,55 +2025,53 @@ class TaskDetailsSheet extends StatelessWidget {
         ),
         const SizedBox(width: 12),
         Expanded(
-          child: Container(height: 1, color: _orange.withValues(alpha: 0.25)),
+          child: Container(
+            height: 1,
+            color: scheme.primary.withValues(alpha: 0.25),
+          ),
         ),
       ],
     );
   }
 
   Widget actionButton({
+    required BuildContext context,
     required String label,
     required IconData icon,
     required VoidCallback onPressed,
     required List<Color> colors,
   }) {
     return Expanded(
-      child: HoverLift(
-        lift: 3,
-        scale: 1.015,
-        glowBlur: 14,
-        child: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: colors,
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            borderRadius: BorderRadius.circular(13),
-            boxShadow: [
-              BoxShadow(
-                color: colors.first.withValues(alpha: 0.22),
-                blurRadius: 13,
-                offset: const Offset(0, 4),
-              ),
-            ],
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: colors,
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
           ),
-          child: ElevatedButton.icon(
-            onPressed: onPressed,
-            icon: Icon(icon, size: 18),
-            label: Text(
-              label,
-              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12),
+          borderRadius: BorderRadius.circular(14),
+          boxShadow: [
+            BoxShadow(
+              color: colors.first.withValues(alpha: 0.25),
+              blurRadius: 12,
+              offset: const Offset(0, 5),
             ),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.transparent,
-              foregroundColor: Colors.black,
-              shadowColor: Colors.transparent,
-              elevation: 0,
-              padding: const EdgeInsets.symmetric(vertical: 15),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(13),
-              ),
+          ],
+        ),
+        child: ElevatedButton.icon(
+          onPressed: onPressed,
+          icon: Icon(icon, size: 17),
+          label: Text(
+            label,
+            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
+          ),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Colors.transparent,
+            foregroundColor: Colors.white,
+            shadowColor: Colors.transparent,
+            padding: const EdgeInsets.symmetric(vertical: 15),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
             ),
           ),
         ),
@@ -1969,16 +2083,21 @@ class TaskDetailsSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final width = MediaQuery.of(context).size.width;
     final height = MediaQuery.of(context).size.height;
+    final scheme = Theme.of(context).colorScheme;
 
     return ClipRRect(
       borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
       child: Container(
         height: height * 0.88,
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFF21140F), Color(0xFF120B08), Color(0xFF0D0806)],
+            colors: [
+              scheme.surface,
+              scheme.surfaceContainerHighest,
+              scheme.surface,
+            ],
           ),
         ),
         child: SafeArea(
@@ -1998,7 +2117,7 @@ class TaskDetailsSheet extends StatelessWidget {
                         width: 42,
                         height: 4,
                         decoration: BoxDecoration(
-                          color: _amber.withValues(alpha: 0.4),
+                          color: scheme.primary.withValues(alpha: 0.4),
                           borderRadius: BorderRadius.circular(10),
                         ),
                       ),
@@ -2007,11 +2126,11 @@ class TaskDetailsSheet extends StatelessWidget {
 
                     Row(
                       children: [
-                        const Expanded(
+                        Expanded(
                           child: Text(
                             'TASK DETAILS',
                             style: TextStyle(
-                              color: _amber,
+                              color: scheme.primary,
                               fontSize: 11,
                               fontWeight: FontWeight.w900,
                               letterSpacing: 2,
@@ -2021,15 +2140,15 @@ class TaskDetailsSheet extends StatelessWidget {
                         IconButton(
                           onPressed: () => Navigator.pop(context),
                           tooltip: 'Close',
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.close_rounded,
-                            color: _muted,
+                            color: scheme.onSurfaceVariant,
                             size: 20,
                           ),
                           style: IconButton.styleFrom(
-                            backgroundColor: _surface,
+                            backgroundColor: scheme.surfaceContainerHighest,
                             side: BorderSide(
-                              color: _orange.withValues(alpha: 0.25),
+                              color: scheme.primary.withValues(alpha: 0.25),
                             ),
                           ),
                         ),
@@ -2042,22 +2161,22 @@ class TaskDetailsSheet extends StatelessWidget {
                       width: double.infinity,
                       padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
-                        gradient: const LinearGradient(
+                        gradient: LinearGradient(
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                           colors: [
-                            Color(0xFF382216),
-                            Color(0xFF21140F),
-                            Color(0xFF170D09),
+                            scheme.primaryContainer,
+                            scheme.surfaceContainerHighest,
+                            scheme.surface,
                           ],
                         ),
                         borderRadius: BorderRadius.circular(19),
                         border: Border.all(
-                          color: _amber.withValues(alpha: 0.35),
+                          color: scheme.primary.withValues(alpha: 0.35),
                         ),
                         boxShadow: [
                           BoxShadow(
-                            color: _orange.withValues(alpha: 0.10),
+                            color: scheme.primary.withValues(alpha: 0.10),
                             blurRadius: 22,
                             offset: const Offset(0, 7),
                           ),
@@ -2070,7 +2189,9 @@ class TaskDetailsSheet extends StatelessWidget {
                             width: 34,
                             height: 3,
                             decoration: BoxDecoration(
-                              gradient: _accentGradient,
+                              gradient: LinearGradient(
+                                colors: [scheme.primary, scheme.secondary],
+                              ),
                               borderRadius: BorderRadius.circular(5),
                             ),
                           ),
@@ -2080,7 +2201,7 @@ class TaskDetailsSheet extends StatelessWidget {
                             style: TextStyle(
                               fontSize: width < 500 ? 23 : 30,
                               fontWeight: FontWeight.w900,
-                              color: _text,
+                              color: scheme.onSurface,
                               height: 1.2,
                               letterSpacing: -0.4,
                             ),
@@ -2094,12 +2215,12 @@ class TaskDetailsSheet extends StatelessWidget {
                             decoration: BoxDecoration(
                               color: todo.done
                                   ? Colors.green.withValues(alpha: 0.13)
-                                  : _orange.withValues(alpha: 0.13),
+                                  : scheme.primary.withValues(alpha: 0.13),
                               borderRadius: BorderRadius.circular(20),
                               border: Border.all(
                                 color: todo.done
                                     ? Colors.green.withValues(alpha: 0.45)
-                                    : _amber.withValues(alpha: 0.4),
+                                    : scheme.primary.withValues(alpha: 0.4),
                               ),
                             ),
                             child: Row(
@@ -2111,16 +2232,16 @@ class TaskDetailsSheet extends StatelessWidget {
                                       : Icons.timelapse_rounded,
                                   size: 13,
                                   color: todo.done
-                                      ? Colors.greenAccent
-                                      : _amber,
+                                      ? Colors.green
+                                      : scheme.primary,
                                 ),
                                 const SizedBox(width: 7),
                                 Text(
                                   status.toUpperCase(),
                                   style: TextStyle(
                                     color: todo.done
-                                        ? Colors.greenAccent
-                                        : _amber,
+                                        ? Colors.green
+                                        : scheme.primary,
                                     fontSize: 9,
                                     fontWeight: FontWeight.w900,
                                     letterSpacing: 1,
@@ -2135,7 +2256,7 @@ class TaskDetailsSheet extends StatelessWidget {
 
                     const SizedBox(height: 25),
 
-                    sectionTitle('OVERVIEW', Icons.dashboard_outlined),
+                    sectionTitle(context, 'OVERVIEW', Icons.dashboard_outlined),
                     const SizedBox(height: 13),
 
                     GridView.count(
@@ -2146,33 +2267,33 @@ class TaskDetailsSheet extends StatelessWidget {
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
                       children: [
-                        infoCard('Status', status),
-                        infoCard('Priority', priority),
-                        infoCard('Category', category),
-                        infoCard('Repeat', repeat),
-                        infoCard('Important', important),
-                        infoCard('Pinned', pinned),
+                        infoCard(context, 'Status', status),
+                        infoCard(context, 'Priority', priority),
+                        infoCard(context, 'Category', category),
+                        infoCard(context, 'Repeat', repeat),
+                        infoCard(context, 'Important', important),
+                        infoCard(context, 'Pinned', pinned),
                       ],
                     ),
 
                     if (description.isNotEmpty) ...[
                       const SizedBox(height: 25),
-                      sectionTitle('DESCRIPTION', Icons.notes_rounded),
+                      sectionTitle(context, 'DESCRIPTION', Icons.notes_rounded),
                       const SizedBox(height: 13),
                       Container(
                         width: double.infinity,
                         padding: const EdgeInsets.all(17),
                         decoration: BoxDecoration(
-                          color: _surface,
+                          color: scheme.surfaceContainerHighest,
                           borderRadius: BorderRadius.circular(15),
                           border: Border.all(
-                            color: _orange.withValues(alpha: 0.25),
+                            color: scheme.primary.withValues(alpha: 0.25),
                           ),
                         ),
                         child: Text(
                           description,
-                          style: const TextStyle(
-                            color: _text,
+                          style: TextStyle(
+                            color: scheme.onSurface,
                             fontSize: 13,
                             height: 1.7,
                           ),
@@ -2183,28 +2304,31 @@ class TaskDetailsSheet extends StatelessWidget {
                     if (completionDate != null) ...[
                       const SizedBox(height: 23),
                       sectionTitle(
+                        context,
                         'COMPLETION INFORMATION',
                         Icons.event_available_outlined,
                       ),
                       const SizedBox(height: 13),
-                      infoCard('Completion Date', completionDate!),
+                      infoCard(context, 'Completion Date', completionDate!),
                     ],
 
                     const SizedBox(height: 28),
 
-                    sectionTitle('ACTIONS', Icons.bolt_rounded),
+                    sectionTitle(context, 'ACTIONS', Icons.bolt_rounded),
                     const SizedBox(height: 15),
 
                     Row(
                       children: [
                         actionButton(
+                          context: context,
                           label: 'Edit Task',
                           icon: Icons.edit_rounded,
                           onPressed: onEdit,
-                          colors: const [Color(0xFFE6A15A), Color(0xFFC96828)],
+                          colors: [scheme.primary, scheme.secondary],
                         ),
                         const SizedBox(width: 12),
                         actionButton(
+                          context: context,
                           label: 'Delete Task',
                           icon: Icons.delete_outline_rounded,
                           onPressed: onDelete,
@@ -2212,8 +2336,6 @@ class TaskDetailsSheet extends StatelessWidget {
                         ),
                       ],
                     ),
-
-                    const SizedBox(height: 22),
                   ],
                 ),
               ),

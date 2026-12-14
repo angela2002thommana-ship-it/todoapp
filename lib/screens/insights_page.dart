@@ -12,15 +12,6 @@ class InsightsPage extends StatelessWidget {
 
   const InsightsPage({super.key, required this.todos});
 
-  static const Color orange = Color(0xFFC96828);
-  static const Color deepOrange = Color(0xFFA94E1D);
-  static const Color lightOrange = Color(0xFFE6A15A);
-  static const Color mutedOrange = Color(0xFFB9A28E);
-  static const Color background = Color(0xFF120B08);
-  static const Color surface = Color(0xFF21140F);
-  static const Color surfaceLight = Color(0xFF2C1A12);
-  static const Color textColor = Color(0xFFF5E6D3);
-
   int completedOn(DateTime date) {
     return todos.where((todo) {
       final d = todo.actualCompletionDate;
@@ -110,6 +101,35 @@ class InsightsPage extends StatelessWidget {
         'Your consistency is turning effort into achievement.';
   }
 
+  Map<DateTime, int> get weeklyCompletionCounts {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final firstDay = today.subtract(const Duration(days: 6));
+
+    final counts = <DateTime, int>{};
+
+    for (final todo in todos) {
+      final date = todo.actualCompletionDate;
+
+      if (!todo.done || date == null) continue;
+
+      final completedDate = DateTime(date.year, date.month, date.day);
+
+      if (completedDate.isBefore(firstDay) || completedDate.isAfter(today)) {
+        continue;
+      }
+
+      counts[completedDate] = (counts[completedDate] ?? 0) + 1;
+    }
+
+    return counts;
+  }
+
+  String _dayName(DateTime date) {
+    const names = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+    return names[date.weekday - 1];
+  }
+
   int statColumns(double width) {
     if (width < 420) return 2;
     if (width < 700) return 3;
@@ -158,42 +178,44 @@ class InsightsPage extends StatelessWidget {
     final padding = horizontalPadding(width);
     final gap = gridGap(width);
 
+    final scheme = Theme.of(context).colorScheme;
+
     return Scaffold(
-      backgroundColor: background,
+      backgroundColor: scheme.surface,
       appBar: AppBar(
         title: ShaderMask(
           blendMode: BlendMode.srcIn,
           shaderCallback: (bounds) {
-            return const LinearGradient(
-              colors: [deepOrange, orange, lightOrange],
+            return LinearGradient(
+              colors: [scheme.primary, scheme.secondary, scheme.tertiary],
             ).createShader(bounds);
           },
-          child: const Text(
+          child: Text(
             'Insights',
             style: TextStyle(
-              color: Colors.white,
+              color: scheme.onSurface,
               fontWeight: FontWeight.w900,
               letterSpacing: 0.8,
             ),
           ),
         ),
-        backgroundColor: background,
+        backgroundColor: scheme.surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
-        foregroundColor: lightOrange,
+        foregroundColor: scheme.primary,
       ),
       body: Stack(
         children: [
           Positioned(
             top: 20,
             right: -100,
-            child: _glow(220, const Color(0x22C96828)),
+            child: _glow(220, scheme.primary.withValues(alpha: 0.12)),
           ),
           Positioned(
             top: 420,
             left: -120,
-            child: _glow(240, const Color(0x18E6A15A)),
+            child: _glow(240, scheme.secondary.withValues(alpha: 0.10)),
           ),
           SafeArea(
             child: CustomScrollView(
@@ -205,7 +227,7 @@ class InsightsPage extends StatelessWidget {
               slivers: [
                 SliverPadding(
                   padding: EdgeInsets.fromLTRB(padding, 10, padding, 0),
-                  sliver: SliverToBoxAdapter(child: _achievementCard()),
+                  sliver: SliverToBoxAdapter(child: _achievementCard(context)),
                 ),
                 SliverPadding(
                   padding: EdgeInsets.fromLTRB(padding, gap, padding, 0),
@@ -221,6 +243,7 @@ class InsightsPage extends StatelessWidget {
                 SliverToBoxAdapter(child: SizedBox(height: gap + 8)),
                 SliverToBoxAdapter(
                   child: _sectionHeading(
+                    context,
                     'TASK OVERVIEW',
                     Icons.dashboard_customize_rounded,
                   ),
@@ -230,22 +253,31 @@ class InsightsPage extends StatelessWidget {
                   sliver: SliverGrid(
                     delegate: SliverChildListDelegate([
                       _statCard(
+                        context,
                         'Completed',
                         '$completed',
                         Icons.check_circle_rounded,
                       ),
                       _statCard(
+                        context,
                         'Pending',
                         '$pending',
                         Icons.pending_actions_rounded,
                       ),
                       _statCard(
+                        context,
                         'Overdue',
                         '$overdue',
                         Icons.warning_amber_rounded,
                       ),
-                      _statCard('Due Today', '$today', Icons.today_rounded),
                       _statCard(
+                        context,
+                        'Due Today',
+                        '$today',
+                        Icons.today_rounded,
+                      ),
+                      _statCard(
+                        context,
                         'Streak',
                         '$streak days',
                         Icons.local_fire_department_rounded,
@@ -262,6 +294,7 @@ class InsightsPage extends StatelessWidget {
                 SliverToBoxAdapter(child: SizedBox(height: gap + 12)),
                 SliverToBoxAdapter(
                   child: _sectionHeading(
+                    context,
                     'PRODUCTIVITY ANALYTICS',
                     Icons.insights_rounded,
                   ),
@@ -270,10 +303,10 @@ class InsightsPage extends StatelessWidget {
                   padding: EdgeInsets.fromLTRB(padding, 10, padding, 30),
                   sliver: SliverGrid(
                     delegate: SliverChildListDelegate([
-                      _progressCard(),
-                      _priorityCard(),
-                      _categoryCard(),
-                      _weeklyCard(width),
+                      _progressCard(context),
+                      _priorityCard(context),
+                      _categoryCard(context),
+                      _weeklyCard(context, width),
                     ]),
                     gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: detailCount,
@@ -306,7 +339,9 @@ class InsightsPage extends StatelessWidget {
     );
   }
 
-  Widget _sectionHeading(String title, IconData icon) {
+  Widget _sectionHeading(BuildContext context, String title, IconData icon) {
+    final scheme = Theme.of(context).colorScheme;
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 6, 16, 2),
       child: Row(
@@ -314,17 +349,17 @@ class InsightsPage extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(7),
             decoration: BoxDecoration(
-              color: orange.withValues(alpha: 0.12),
+              color: scheme.primary.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(9),
-              border: Border.all(color: orange.withValues(alpha: 0.3)),
+              border: Border.all(color: scheme.primary.withValues(alpha: 0.3)),
             ),
-            child: Icon(icon, color: lightOrange, size: 17),
+            child: Icon(icon, color: scheme.secondary, size: 17),
           ),
           const SizedBox(width: 10),
           Text(
             title,
-            style: const TextStyle(
-              color: lightOrange,
+            style: TextStyle(
+              color: scheme.secondary,
               fontSize: 12,
               fontWeight: FontWeight.w900,
               letterSpacing: 1.3,
@@ -335,32 +370,38 @@ class InsightsPage extends StatelessWidget {
     );
   }
 
-  Widget _achievementCard() {
+  Widget _achievementCard(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(17),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF382216), Color(0xFF24150F), Color(0xFF170F0B)],
+          colors: [
+            scheme.surfaceContainerHigh,
+            scheme.surfaceContainer,
+            scheme.surface,
+          ],
         ),
         borderRadius: BorderRadius.circular(23),
         border: Border.all(
-          color: lightOrange.withValues(alpha: 0.55),
+          color: scheme.primary.withValues(alpha: 0.55),
           width: 1,
         ),
         boxShadow: [
           BoxShadow(
-            color: orange.withValues(alpha: 0.18),
+            color: scheme.primary.withValues(alpha: 0.18),
             blurRadius: 25,
             spreadRadius: 1,
             offset: const Offset(0, 7),
           ),
-          const BoxShadow(
-            color: Colors.black54,
+          BoxShadow(
+            color: scheme.shadow.withValues(alpha: 0.25),
             blurRadius: 15,
-            offset: Offset(0, 8),
+            offset: const Offset(0, 8),
           ),
         ],
       ),
@@ -372,26 +413,26 @@ class InsightsPage extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [deepOrange, orange, lightOrange],
+                  gradient: LinearGradient(
+                    colors: [scheme.primary, scheme.secondary, scheme.tertiary],
                   ),
                   borderRadius: BorderRadius.circular(15),
                   boxShadow: [
                     BoxShadow(
-                      color: orange.withValues(alpha: 0.45),
+                      color: scheme.primary.withValues(alpha: 0.35),
                       blurRadius: 17,
                       spreadRadius: 1,
                     ),
                   ],
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.emoji_events_rounded,
-                  color: Color(0xFFFFF3E7),
+                  color: scheme.onPrimary,
                   size: 26,
                 ),
               ),
               const SizedBox(width: 13),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -400,20 +441,23 @@ class InsightsPage extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w900,
-                        color: textColor,
+                        color: scheme.onSurface,
                       ),
                     ),
-                    SizedBox(height: 5),
+                    const SizedBox(height: 5),
                     Text(
                       'Small steps create big progress',
-                      style: TextStyle(fontSize: 12, color: mutedOrange),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: scheme.onSurfaceVariant,
+                      ),
                     ),
                   ],
                 ),
               ),
-              const Icon(
+              Icon(
                 Icons.auto_awesome_rounded,
-                color: lightOrange,
+                color: scheme.secondary,
                 size: 20,
               ),
             ],
@@ -423,6 +467,7 @@ class InsightsPage extends StatelessWidget {
             children: [
               Expanded(
                 child: _achievementMetric(
+                  context,
                   icon: Icons.task_alt_rounded,
                   label: 'Done today',
                   value: '$completedToday',
@@ -431,6 +476,7 @@ class InsightsPage extends StatelessWidget {
               const SizedBox(width: 9),
               Expanded(
                 child: _achievementMetric(
+                  context,
                   icon: Icons.timer_rounded,
                   label: 'Focus time',
                   value: durationText(totalTrackedSeconds),
@@ -439,6 +485,7 @@ class InsightsPage extends StatelessWidget {
               const SizedBox(width: 9),
               Expanded(
                 child: _achievementMetric(
+                  context,
                   icon: Icons.local_fire_department_rounded,
                   label: 'Streak',
                   value: '$streak days',
@@ -453,30 +500,30 @@ class InsightsPage extends StatelessWidget {
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: [
-                  orange.withValues(alpha: 0.13),
-                  const Color(0xFF170F0B).withValues(alpha: 0.8),
+                  scheme.primary.withValues(alpha: 0.13),
+                  scheme.surfaceContainerHighest.withValues(alpha: 0.8),
                 ],
               ),
               borderRadius: BorderRadius.circular(15),
-              border: Border.all(color: orange.withValues(alpha: 0.25)),
+              border: Border.all(color: scheme.primary.withValues(alpha: 0.25)),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(
+                Icon(
                   Icons.local_fire_department_rounded,
                   size: 20,
-                  color: lightOrange,
+                  color: scheme.secondary,
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     achievementMessage,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       height: 1.5,
                       fontWeight: FontWeight.w500,
-                      color: Color(0xFFF0C18E),
+                      color: scheme.onSurface,
                     ),
                   ),
                 ),
@@ -488,36 +535,42 @@ class InsightsPage extends StatelessWidget {
     );
   }
 
-  Widget _achievementMetric({
+  Widget _achievementMetric(
+    BuildContext context, {
     required IconData icon,
     required String label,
     required String value,
   }) {
+    final scheme = Theme.of(context).colorScheme;
+
     return Container(
       constraints: const BoxConstraints(minHeight: 91),
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 11),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF382216), Color(0xFF1A100B)],
+          colors: [scheme.surfaceContainerHigh, scheme.surfaceContainer],
         ),
         borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: orange.withValues(alpha: 0.27)),
+        border: Border.all(color: scheme.primary.withValues(alpha: 0.27)),
         boxShadow: [
-          BoxShadow(color: orange.withValues(alpha: 0.08), blurRadius: 10),
+          BoxShadow(
+            color: scheme.primary.withValues(alpha: 0.08),
+            blurRadius: 10,
+          ),
         ],
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, size: 20, color: lightOrange),
+          Icon(icon, size: 20, color: scheme.secondary),
           const SizedBox(height: 8),
           ShaderMask(
             blendMode: BlendMode.srcIn,
             shaderCallback: (bounds) {
-              return const LinearGradient(
-                colors: [lightOrange, Color(0xFFFFD7A6)],
+              return LinearGradient(
+                colors: [scheme.primary, scheme.secondary, scheme.tertiary],
               ).createShader(bounds);
             },
             child: Text(
@@ -525,10 +578,10 @@ class InsightsPage extends StatelessWidget {
               textAlign: TextAlign.center,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w900,
-                color: Colors.white,
+                color: scheme.onSurface,
               ),
             ),
           ),
@@ -538,9 +591,9 @@ class InsightsPage extends StatelessWidget {
             textAlign: TextAlign.center,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 10,
-              color: mutedOrange,
+              color: scheme.onSurfaceVariant,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -549,48 +602,63 @@ class InsightsPage extends StatelessWidget {
     );
   }
 
-  Widget _statCard(String title, String value, IconData icon) {
+  Widget _statCard(
+    BuildContext context,
+    String title,
+    String value,
+    IconData icon,
+  ) {
+    final scheme = Theme.of(context).colorScheme;
+
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF302016), Color(0xFF21140F), Color(0xFF170F0B)],
+          colors: [
+            scheme.surfaceContainerHigh,
+            scheme.surfaceContainer,
+            scheme.surface,
+          ],
         ),
         borderRadius: BorderRadius.circular(17),
-        border: Border.all(color: orange.withValues(alpha: 0.45), width: 0.9),
+        border: Border.all(
+          color: scheme.primary.withValues(alpha: 0.45),
+          width: 0.9,
+        ),
         boxShadow: [
           BoxShadow(
-            color: orange.withValues(alpha: 0.12),
+            color: scheme.primary.withValues(alpha: 0.12),
             blurRadius: 13,
             offset: const Offset(0, 5),
           ),
-          const BoxShadow(
-            color: Colors.black38,
+          BoxShadow(
+            color: scheme.shadow.withValues(alpha: 0.2),
             blurRadius: 8,
-            offset: Offset(0, 4),
+            offset: const Offset(0, 4),
           ),
         ],
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, color: lightOrange, size: 22),
+          Icon(icon, color: scheme.secondary, size: 22),
           const SizedBox(height: 7),
           ShaderMask(
             blendMode: BlendMode.srcIn,
             shaderCallback: (bounds) {
-              return const LinearGradient(colors: [orange, lightOrange])
-                  .createShader(bounds);
+              return LinearGradient(
+                colors: [scheme.primary, scheme.secondary, scheme.tertiary],
+              ).createShader(bounds);
             },
             child: Text(
               value,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: Colors.white,
+              style: TextStyle(
+                color: scheme.onSurface,
                 fontSize: 19,
                 fontWeight: FontWeight.w900,
               ),
@@ -602,8 +670,8 @@ class InsightsPage extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: mutedOrange,
+            style: TextStyle(
+              color: scheme.onSurfaceVariant,
               fontSize: 10,
               fontWeight: FontWeight.w700,
             ),
@@ -613,12 +681,15 @@ class InsightsPage extends StatelessWidget {
     );
   }
 
-  Widget _progressCard() {
+  Widget _progressCard(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
     final percentage = todos.isEmpty
         ? 0.0
         : (completed / todos.length).clamp(0.0, 1.0);
 
     return _panelCard(
+      context,
       title: 'Overall Progress',
       icon: Icons.speed_rounded,
       child: Expanded(
@@ -627,7 +698,14 @@ class InsightsPage extends StatelessWidget {
             width: 180,
             height: 145,
             child: CustomPaint(
-              painter: _SpeedometerPainter(progress: percentage),
+              painter: _SpeedometerPainter(
+                progress: percentage,
+                trackColor: scheme.surfaceContainerHighest,
+                primaryColor: scheme.primary,
+                secondaryColor: scheme.secondary,
+                tertiaryColor: scheme.tertiary,
+                tickColor: scheme.onSurfaceVariant,
+              ),
               child: Center(
                 child: Padding(
                   padding: const EdgeInsets.only(top: 38),
@@ -637,24 +715,28 @@ class InsightsPage extends StatelessWidget {
                       ShaderMask(
                         blendMode: BlendMode.srcIn,
                         shaderCallback: (bounds) {
-                          return const LinearGradient(
-                            colors: [deepOrange, lightOrange],
+                          return LinearGradient(
+                            colors: [
+                              scheme.primary,
+                              scheme.secondary,
+                              scheme.tertiary,
+                            ],
                           ).createShader(bounds);
                         },
                         child: Text(
                           '${(percentage * 100).round()}%',
-                          style: const TextStyle(
-                            color: Colors.white,
+                          style: TextStyle(
+                            color: scheme.onSurface,
                             fontSize: 27,
                             fontWeight: FontWeight.w900,
                           ),
                         ),
                       ),
                       const SizedBox(height: 2),
-                      const Text(
+                      Text(
                         'COMPLETED',
                         style: TextStyle(
-                          color: mutedOrange,
+                          color: scheme.onSurfaceVariant,
                           fontSize: 9,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 1,
@@ -671,8 +753,20 @@ class InsightsPage extends StatelessWidget {
     );
   }
 
-  Widget _priorityCard() {
+  Widget _priorityCard(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    Color getPriorityColor(Priority priority) {
+      return switch (priority) {
+        Priority.none => scheme.onSurfaceVariant,
+        Priority.low => scheme.tertiary,
+        Priority.medium => scheme.secondary,
+        Priority.high => scheme.primary,
+      };
+    }
+
     return _panelCard(
+      context,
       title: 'Priority Breakdown',
       icon: Icons.flag_rounded,
       child: Expanded(
@@ -685,15 +779,19 @@ class InsightsPage extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 5),
               child: Row(
                 children: [
-                  Icon(Icons.circle, size: 9, color: priorityColor(priority)),
+                  Icon(
+                    Icons.circle,
+                    size: 9,
+                    color: getPriorityColor(priority),
+                  ),
                   const SizedBox(width: 9),
                   Expanded(
                     child: Text(
                       priorityName(priority),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: mutedOrange,
+                      style: TextStyle(
+                        color: scheme.onSurfaceVariant,
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                       ),
@@ -701,8 +799,8 @@ class InsightsPage extends StatelessWidget {
                   ),
                   Text(
                     '$count',
-                    style: const TextStyle(
-                      color: lightOrange,
+                    style: TextStyle(
+                      color: scheme.onSurface,
                       fontWeight: FontWeight.w900,
                       fontSize: 13,
                     ),
@@ -716,8 +814,11 @@ class InsightsPage extends StatelessWidget {
     );
   }
 
-  Widget _categoryCard() {
+  Widget _categoryCard(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
     return _panelCard(
+      context,
       title: 'Categories',
       icon: Icons.category_rounded,
       child: Expanded(
@@ -728,19 +829,15 @@ class InsightsPage extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 3),
               child: Row(
                 children: [
-                  const Icon(
-                    Icons.folder_rounded,
-                    size: 14,
-                    color: lightOrange,
-                  ),
+                  Icon(Icons.folder_rounded, size: 14, color: scheme.secondary),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       categoryName(category),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: mutedOrange,
+                      style: TextStyle(
+                        color: scheme.onSurfaceVariant,
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                       ),
@@ -748,8 +845,8 @@ class InsightsPage extends StatelessWidget {
                   ),
                   Text(
                     '${categoryCount(category)}',
-                    style: const TextStyle(
-                      color: lightOrange,
+                    style: TextStyle(
+                      color: scheme.onSurface,
                       fontWeight: FontWeight.w900,
                       fontSize: 12,
                     ),
@@ -763,39 +860,9 @@ class InsightsPage extends StatelessWidget {
     );
   }
 
-  Map<DateTime, int> get weeklyCompletionCounts {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
+  Widget _weeklyCard(BuildContext context, double width) {
+    final scheme = Theme.of(context).colorScheme;
 
-    final counts = <DateTime, int>{};
-
-    for (var i = 6; i >= 0; i--) {
-      final date = today.subtract(Duration(days: i));
-      counts[date] = 0;
-    }
-
-    for (final todo in todos) {
-      if (!todo.done || todo.actualCompletionDate == null) {
-        continue;
-      }
-
-      final completedDate = todo.actualCompletionDate!;
-
-      final date = DateTime(
-        completedDate.year,
-        completedDate.month,
-        completedDate.day,
-      );
-
-      if (counts.containsKey(date)) {
-        counts[date] = counts[date]! + 1;
-      }
-    }
-
-    return counts;
-  }
-
-  Widget _weeklyCard(double width) {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
 
@@ -809,6 +876,7 @@ class InsightsPage extends StatelessWidget {
     final maxValue = values.fold<int>(1, (a, b) => a > b ? a : b);
 
     return _panelCard(
+      context,
       title: 'Weekly Productivity',
       icon: Icons.bar_chart_rounded,
       child: Expanded(
@@ -830,7 +898,7 @@ class InsightsPage extends StatelessWidget {
                   Text(
                     '$value',
                     style: TextStyle(
-                      color: isToday ? lightOrange : mutedOrange,
+                      color: isToday ? scheme.primary : scheme.onSurfaceVariant,
                       fontSize: 10,
                       fontWeight: FontWeight.w800,
                     ),
@@ -842,15 +910,21 @@ class InsightsPage extends StatelessWidget {
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         colors: isToday
-                            ? const [lightOrange, orange, deepOrange]
-                            : const [orange, deepOrange],
+                            ? [
+                                scheme.tertiary,
+                                scheme.secondary,
+                                scheme.primary,
+                              ]
+                            : [scheme.secondary, scheme.primary],
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
                       ),
                       borderRadius: BorderRadius.circular(6),
                       boxShadow: [
                         BoxShadow(
-                          color: orange.withValues(alpha: isToday ? 0.4 : 0.17),
+                          color: scheme.primary.withValues(
+                            alpha: isToday ? 0.4 : 0.17,
+                          ),
                           blurRadius: isToday ? 12 : 7,
                           spreadRadius: isToday ? 1 : 0,
                         ),
@@ -861,7 +935,7 @@ class InsightsPage extends StatelessWidget {
                   Text(
                     _dayName(date),
                     style: TextStyle(
-                      color: isToday ? lightOrange : mutedOrange,
+                      color: isToday ? scheme.primary : scheme.onSurfaceVariant,
                       fontSize: 10,
                       fontWeight: isToday ? FontWeight.w900 : FontWeight.w500,
                     ),
@@ -875,36 +949,41 @@ class InsightsPage extends StatelessWidget {
     );
   }
 
-  String _dayName(DateTime date) {
-    const names = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-    return names[date.weekday - 1];
-  }
-
-  Widget _panelCard({
+  Widget _panelCard(
+    BuildContext context, {
     required String title,
     required IconData icon,
     required Widget child,
   }) {
+    final scheme = Theme.of(context).colorScheme;
+
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF302016), Color(0xFF21140F), Color(0xFF170F0B)],
+          colors: [
+            scheme.surfaceContainerHigh,
+            scheme.surfaceContainer,
+            scheme.surface,
+          ],
         ),
         borderRadius: BorderRadius.circular(19),
-        border: Border.all(color: orange.withValues(alpha: 0.4), width: 0.9),
+        border: Border.all(
+          color: scheme.primary.withValues(alpha: 0.4),
+          width: 0.9,
+        ),
         boxShadow: [
           BoxShadow(
-            color: orange.withValues(alpha: 0.11),
+            color: scheme.primary.withValues(alpha: 0.11),
             blurRadius: 16,
             offset: const Offset(0, 6),
           ),
-          const BoxShadow(
-            color: Colors.black45,
+          BoxShadow(
+            color: scheme.shadow.withValues(alpha: 0.25),
             blurRadius: 10,
-            offset: Offset(0, 5),
+            offset: const Offset(0, 5),
           ),
         ],
       ),
@@ -916,10 +995,10 @@ class InsightsPage extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(7),
                 decoration: BoxDecoration(
-                  color: orange.withValues(alpha: 0.13),
+                  color: scheme.primary.withValues(alpha: 0.13),
                   borderRadius: BorderRadius.circular(9),
                 ),
-                child: Icon(icon, color: lightOrange, size: 17),
+                child: Icon(icon, color: scheme.secondary, size: 17),
               ),
               const SizedBox(width: 9),
               Expanded(
@@ -927,8 +1006,8 @@ class InsightsPage extends StatelessWidget {
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: textColor,
+                  style: TextStyle(
+                    color: scheme.onSurface,
                     fontSize: 13,
                     fontWeight: FontWeight.w900,
                   ),
@@ -947,12 +1026,20 @@ class InsightsPage extends StatelessWidget {
 class _SpeedometerPainter extends CustomPainter {
   final double progress;
 
-  const _SpeedometerPainter({required this.progress});
+  final Color trackColor;
+  final Color primaryColor;
+  final Color secondaryColor;
+  final Color tertiaryColor;
+  final Color tickColor;
 
-  static const Color deepOrange = Color(0xFFA94E1D);
-  static const Color orange = Color(0xFFC96828);
-  static const Color lightOrange = Color(0xFFE6A15A);
-  static const Color trackColor = Color(0xFF49301E);
+  const _SpeedometerPainter({
+    required this.progress,
+    required this.trackColor,
+    required this.primaryColor,
+    required this.secondaryColor,
+    required this.tertiaryColor,
+    required this.tickColor,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -979,7 +1066,7 @@ class _SpeedometerPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 23
         ..strokeCap = StrokeCap.round
-        ..color = orange.withValues(alpha: 0.13)
+        ..color = primaryColor.withValues(alpha: 0.13)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8);
 
       canvas.drawArc(rect, startAngle, totalSweep * value, false, glowPaint);
@@ -988,10 +1075,16 @@ class _SpeedometerPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 15
         ..strokeCap = StrokeCap.round
-        ..shader = const LinearGradient(
+        ..shader = LinearGradient(
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
-          colors: [deepOrange, orange, lightOrange, orange, deepOrange],
+          colors: [
+            primaryColor,
+            secondaryColor,
+            tertiaryColor,
+            secondaryColor,
+            primaryColor,
+          ],
         ).createShader(rect);
 
       canvas.drawArc(
@@ -1027,7 +1120,7 @@ class _SpeedometerPainter extends CustomPainter {
         );
 
         final tickPaint = Paint()
-          ..color = const Color(0xFF120B08)
+          ..color = tickColor
           ..style = PaintingStyle.stroke
           ..strokeWidth = isMajor ? 2.6 : 1.6
           ..strokeCap = StrokeCap.round;
@@ -1037,7 +1130,7 @@ class _SpeedometerPainter extends CustomPainter {
     }
 
     final markerPaint = Paint()
-      ..color = const Color(0xFF120B08)
+      ..color = tickColor
       ..style = PaintingStyle.fill;
 
     final leftMarker = Offset(
@@ -1056,7 +1149,12 @@ class _SpeedometerPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _SpeedometerPainter oldDelegate) {
-    return oldDelegate.progress != progress;
+    return oldDelegate.progress != progress ||
+        oldDelegate.trackColor != trackColor ||
+        oldDelegate.primaryColor != primaryColor ||
+        oldDelegate.secondaryColor != secondaryColor ||
+        oldDelegate.tertiaryColor != tertiaryColor ||
+        oldDelegate.tickColor != tickColor;
   }
 }
 
@@ -1072,11 +1170,6 @@ class DailyNotificationSettingsCard extends StatefulWidget {
 
 class _DailyNotificationSettingsCardState
     extends State<DailyNotificationSettingsCard> {
-  static const Color orange = Color(0xFFC96828);
-  static const Color deepOrange = Color(0xFFA94E1D);
-  static const Color lightOrange = Color(0xFFE6A15A);
-  static const Color mutedOrange = Color(0xFFB9A28E);
-
   static const String _enabledKey = 'daily_summary_enabled';
   static const String _hourKey = 'daily_summary_hour';
   static const String _minuteKey = 'daily_summary_minute';
@@ -1143,24 +1236,6 @@ class _DailyNotificationSettingsCardState
       context: context,
       initialTime: TimeOfDay(hour: _hour, minute: _minute),
       helpText: 'Choose your daily summary time',
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.dark(
-              primary: orange,
-              onPrimary: Color(0xFFF5E6D3),
-              secondary: lightOrange,
-              onSecondary: Color(0xFF120B08),
-              surface: Color(0xFF21140F),
-              onSurface: Color(0xFFF5E6D3),
-            ),
-            dialogTheme: const DialogThemeData(
-              backgroundColor: Color(0xFF21140F),
-            ),
-          ),
-          child: child!,
-        );
-      },
     );
 
     if (selectedTime == null || !mounted) return;
@@ -1183,13 +1258,16 @@ class _DailyNotificationSettingsCardState
 
       if (!mounted) return;
 
+      final scheme = Theme.of(context).colorScheme;
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          backgroundColor: const Color(0xFF21140F),
+          backgroundColor: scheme.surfaceContainerHigh,
           content: Text(
             _enabled
                 ? 'Daily summary set for ${_formatTime(context)}.'
                 : 'Preferred time saved. Notifications are off.',
+            style: TextStyle(color: scheme.onSurface),
           ),
         ),
       );
@@ -1213,12 +1291,15 @@ class _DailyNotificationSettingsCardState
 
       if (!mounted) return;
 
+      final scheme = Theme.of(context).colorScheme;
+
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          backgroundColor: Color(0xFF21140F),
+        SnackBar(
+          backgroundColor: scheme.surfaceContainerHigh,
           content: Text(
             'Could not update the notification. '
             'Please check notification permissions.',
+            style: TextStyle(color: scheme.onSurface),
           ),
         ),
       );
@@ -1250,13 +1331,16 @@ class _DailyNotificationSettingsCardState
 
       if (!mounted) return;
 
+      final scheme = Theme.of(context).colorScheme;
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          backgroundColor: const Color(0xFF21140F),
+          backgroundColor: scheme.surfaceContainerHigh,
           content: Text(
             value
                 ? 'Daily achievement notifications enabled.'
                 : 'Daily achievement notifications disabled.',
+            style: TextStyle(color: scheme.onSurface),
           ),
         ),
       );
@@ -1281,12 +1365,15 @@ class _DailyNotificationSettingsCardState
 
       if (!mounted) return;
 
+      final scheme = Theme.of(context).colorScheme;
+
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          backgroundColor: Color(0xFF21140F),
+        SnackBar(
+          backgroundColor: scheme.surfaceContainerHigh,
           content: Text(
             'Could not update notification settings. '
             'Please check notification permissions.',
+            style: TextStyle(color: scheme.onSurface),
           ),
         ),
       );
@@ -1301,36 +1388,45 @@ class _DailyNotificationSettingsCardState
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF302016), Color(0xFF21140F), Color(0xFF170F0B)],
+          colors: [
+            scheme.surfaceContainerHigh,
+            scheme.surfaceContainer,
+            scheme.surface,
+          ],
         ),
         borderRadius: BorderRadius.circular(21),
-        border: Border.all(color: orange.withValues(alpha: 0.42), width: 0.9),
+        border: Border.all(
+          color: scheme.primary.withValues(alpha: 0.42),
+          width: 0.9,
+        ),
         boxShadow: [
           BoxShadow(
-            color: orange.withValues(alpha: 0.12),
+            color: scheme.primary.withValues(alpha: 0.12),
             blurRadius: 17,
             offset: const Offset(0, 6),
           ),
-          const BoxShadow(
-            color: Colors.black45,
+          BoxShadow(
+            color: scheme.shadow.withValues(alpha: 0.25),
             blurRadius: 10,
-            offset: Offset(0, 5),
+            offset: const Offset(0, 5),
           ),
         ],
       ),
       child: _isLoading
-          ? const Center(
+          ? Center(
               child: Padding(
-                padding: EdgeInsets.all(12),
+                padding: const EdgeInsets.all(12),
                 child: CircularProgressIndicator(
-                  color: orange,
+                  color: scheme.primary,
                   strokeWidth: 2.5,
                 ),
               ),
@@ -1343,25 +1439,29 @@ class _DailyNotificationSettingsCardState
                     Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [deepOrange, orange, lightOrange],
+                        gradient: LinearGradient(
+                          colors: [
+                            scheme.primary,
+                            scheme.secondary,
+                            scheme.tertiary,
+                          ],
                         ),
                         borderRadius: BorderRadius.circular(13),
                         boxShadow: [
                           BoxShadow(
-                            color: orange.withValues(alpha: 0.35),
+                            color: scheme.primary.withValues(alpha: 0.35),
                             blurRadius: 13,
                           ),
                         ],
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.notifications_active_rounded,
-                        color: Color(0xFFFFF3E7),
+                        color: scheme.onPrimary,
                         size: 21,
                       ),
                     ),
                     const SizedBox(width: 12),
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -1370,23 +1470,26 @@ class _DailyNotificationSettingsCardState
                             style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w900,
-                              color: Color(0xFFF5E6D3),
+                              color: scheme.onSurface,
                             ),
                           ),
-                          SizedBox(height: 4),
+                          const SizedBox(height: 4),
                           Text(
                             'A reminder to celebrate your progress',
-                            style: TextStyle(fontSize: 11, color: mutedOrange),
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: scheme.onSurfaceVariant,
+                            ),
                           ),
                         ],
                       ),
                     ),
                     Switch.adaptive(
                       value: _enabled,
-                      activeThumbColor: const Color(0xFFFFF3E7),
-                      activeTrackColor: orange,
-                      inactiveThumbColor: Colors.white70,
-                      inactiveTrackColor: Colors.white24,
+                      activeThumbColor: scheme.onPrimary,
+                      activeTrackColor: scheme.primary,
+                      inactiveThumbColor: scheme.onSurfaceVariant,
+                      inactiveTrackColor: scheme.surfaceContainerHighest,
                       onChanged: _isSaving ? null : _toggleNotifications,
                     ),
                   ],
@@ -1400,24 +1503,26 @@ class _DailyNotificationSettingsCardState
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       colors: [
-                        orange.withValues(alpha: 0.12),
-                        const Color(0xFF170F0B),
+                        scheme.primary.withValues(alpha: 0.12),
+                        scheme.surfaceContainerHighest,
                       ],
                     ),
                     borderRadius: BorderRadius.circular(15),
-                    border: Border.all(color: orange.withValues(alpha: 0.25)),
+                    border: Border.all(
+                      color: scheme.primary.withValues(alpha: 0.25),
+                    ),
                   ),
                   child: Row(
                     children: [
                       Container(
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
-                          color: orange.withValues(alpha: 0.13),
+                          color: scheme.primary.withValues(alpha: 0.13),
                           borderRadius: BorderRadius.circular(10),
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.schedule_rounded,
-                          color: lightOrange,
+                          color: scheme.secondary,
                           size: 21,
                         ),
                       ),
@@ -1426,10 +1531,10 @@ class _DailyNotificationSettingsCardState
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               'Your preferred time',
                               style: TextStyle(
-                                color: mutedOrange,
+                                color: scheme.onSurfaceVariant,
                                 fontWeight: FontWeight.w600,
                                 fontSize: 12,
                               ),
@@ -1438,14 +1543,18 @@ class _DailyNotificationSettingsCardState
                             ShaderMask(
                               blendMode: BlendMode.srcIn,
                               shaderCallback: (bounds) {
-                                return const LinearGradient(
-                                  colors: [orange, lightOrange],
+                                return LinearGradient(
+                                  colors: [
+                                    scheme.primary,
+                                    scheme.secondary,
+                                    scheme.tertiary,
+                                  ],
                                 ).createShader(bounds);
                               },
                               child: Text(
                                 _formatTime(context),
-                                style: const TextStyle(
-                                  color: Colors.white,
+                                style: TextStyle(
+                                  color: scheme.onSurface,
                                   fontSize: 21,
                                   fontWeight: FontWeight.w900,
                                 ),
@@ -1457,9 +1566,9 @@ class _DailyNotificationSettingsCardState
                       OutlinedButton(
                         onPressed: _isSaving ? null : _chooseTime,
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: lightOrange,
+                          foregroundColor: scheme.secondary,
                           side: BorderSide(
-                            color: orange.withValues(alpha: 0.8),
+                            color: scheme.primary.withValues(alpha: 0.8),
                           ),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(11),
@@ -1474,20 +1583,20 @@ class _DailyNotificationSettingsCardState
                   ),
                 ),
                 const SizedBox(height: 11),
-                const Text(
+                Text(
                   'Default: 5:45 PM. Choose a time that fits your routine.',
                   style: TextStyle(
-                    color: mutedOrange,
+                    color: scheme.onSurfaceVariant,
                     fontSize: 11,
                     height: 1.4,
                   ),
                 ),
                 if (_isSaving) ...[
                   const SizedBox(height: 12),
-                  const LinearProgressIndicator(
+                  LinearProgressIndicator(
                     minHeight: 3,
-                    backgroundColor: Color(0xFF382010),
-                    valueColor: AlwaysStoppedAnimation<Color>(orange),
+                    backgroundColor: scheme.surfaceContainerHighest,
+                    valueColor: AlwaysStoppedAnimation<Color>(scheme.primary),
                   ),
                 ],
               ],

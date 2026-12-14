@@ -6,13 +6,21 @@ class PiePainter extends CustomPainter {
   final double done;
   final double remaining;
 
-  const PiePainter(this.done, this.remaining);
+  final Color primary;
+  final Color secondary;
+  final Color background;
+  final Color surface;
+  final Color remainingColor;
 
-  static const Color _deepOrange = Color(0xFFFF4500);
-  static const Color _orange = Color(0xFFFF6A00);
-  static const Color _lightOrange = Color(0xFFFFB347);
-  static const Color _background = Color(0xFF050505);
-  static const Color _surface = Color(0xFF191919);
+  const PiePainter(
+    this.done,
+    this.remaining, {
+    required this.primary,
+    required this.secondary,
+    required this.background,
+    required this.surface,
+    required this.remainingColor,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -28,15 +36,16 @@ class PiePainter extends CustomPainter {
       height: diameter,
     );
 
+    // Outer pie chart surface.
     final backgroundPaint = Paint()
-      ..color = _surface
+      ..color = surface
       ..style = PaintingStyle.fill;
 
     canvas.drawCircle(center, radius, backgroundPaint);
 
+    // Empty state.
     if (total <= 0) {
-      final centerPaint = Paint()..color = _background;
-
+      final centerPaint = Paint()..color = background;
       canvas.drawCircle(center, radius * 0.60, centerPaint);
       return;
     }
@@ -44,18 +53,26 @@ class PiePainter extends CustomPainter {
     final progress = (done / total).clamp(0.0, 1.0);
     final angle = progress * 2 * math.pi;
 
+    // Completed section.
     final completedPaint = Paint()
-      ..shader = const LinearGradient(
+      ..shader = LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [_deepOrange, _orange, _lightOrange, _orange, _deepOrange],
+        colors: [
+          primary,
+          secondary,
+          Color.lerp(primary, secondary, 0.5)!,
+          secondary,
+          primary,
+        ],
       ).createShader(rect);
 
     if (angle > 0) {
       canvas.drawArc(rect, -math.pi / 2, angle, true, completedPaint);
     }
 
-    final remainingPaint = Paint()..color = const Color(0xFF302019);
+    // Remaining section.
+    final remainingPaint = Paint()..color = remainingColor;
 
     if (angle < 2 * math.pi) {
       canvas.drawArc(
@@ -67,12 +84,14 @@ class PiePainter extends CustomPainter {
       );
     }
 
-    final centerPaint = Paint()..color = _background;
+    // Inner circle.
+    final centerPaint = Paint()..color = background;
 
     canvas.drawCircle(center, radius * 0.60, centerPaint);
 
+    // Inner circle border.
     final centerBorderPaint = Paint()
-      ..color = _orange.withValues(alpha: 0.35)
+      ..color = primary.withValues(alpha: 0.45)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.2;
 
@@ -81,6 +100,12 @@ class PiePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant PiePainter oldDelegate) {
-    return oldDelegate.done != done || oldDelegate.remaining != remaining;
+    return oldDelegate.done != done ||
+        oldDelegate.remaining != remaining ||
+        oldDelegate.primary != primary ||
+        oldDelegate.secondary != secondary ||
+        oldDelegate.background != background ||
+        oldDelegate.surface != surface ||
+        oldDelegate.remainingColor != remainingColor;
   }
 }
