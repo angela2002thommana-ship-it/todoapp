@@ -15,13 +15,6 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen>
     with WidgetsBindingObserver {
-  static const Color _background = Color(0xFF080604);
-  static const Color _surface = Color(0xFF15100C);
-  static const Color _surfaceLight = Color(0xFF21170F);
-  static const Color _orange = Color(0xFFFF6B24);
-  static const Color _gold = Color(0xFFFFC36A);
-  static const Color _muted = Color(0xFFB5A99D);
-
   static const String _photoKey = 'profile_photo_base64';
 
   final FirebaseAuth _auth = FirebaseAuth.instance;
@@ -36,6 +29,30 @@ class _ProfileScreenState extends State<ProfileScreen>
   bool _isRefreshing = false;
   bool _isLoadingPhoto = true;
   bool _isUpdatingPhoto = false;
+
+  // --------------------------------------------------
+  // THEME-AWARE COLOURS
+  // --------------------------------------------------
+
+  Color get _background => Theme.of(context).scaffoldBackgroundColor;
+
+  Color get _surface => Theme.of(context).colorScheme.surface;
+
+  Color get _surfaceLight =>
+      Theme.of(context).colorScheme.surfaceContainerHighest;
+
+  Color get _primary => Theme.of(context).colorScheme.primary;
+
+  Color get _secondary => Theme.of(context).colorScheme.secondary;
+
+  Color get _text => Theme.of(context).colorScheme.onSurface;
+
+  Color get _muted => Theme.of(context).colorScheme.onSurfaceVariant;
+
+  Color get _border =>
+      Theme.of(context).colorScheme.outline.withValues(alpha: 0.18);
+
+  Color get _success => const Color(0xFF43A875);
 
   User? get _user => _auth.currentUser;
 
@@ -82,17 +99,25 @@ class _ProfileScreenState extends State<ProfileScreen>
     }
   }
 
+  // --------------------------------------------------
+  // MESSAGES
+  // --------------------------------------------------
+
   void _showMessage(String message, {bool error = false}) {
     if (!mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: error ? Colors.red.shade800 : const Color(0xFF286B43),
+        backgroundColor: error ? Theme.of(context).colorScheme.error : _success,
         behavior: SnackBarBehavior.floating,
       ),
     );
   }
+
+  // --------------------------------------------------
+  // PROFILE PHOTO
+  // --------------------------------------------------
 
   Future<void> _loadProfilePhoto() async {
     try {
@@ -125,10 +150,13 @@ class _ProfileScreenState extends State<ProfileScreen>
     await showModalBottomSheet<void>(
       context: context,
       backgroundColor: _surfaceLight,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(25)),
+      shape: RoundedRectangleBorder(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(25)),
+        side: BorderSide(color: _border),
       ),
       builder: (sheetContext) {
+        final theme = Theme.of(sheetContext);
+
         return SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 15, 20, 25),
@@ -139,16 +167,17 @@ class _ProfileScreenState extends State<ProfileScreen>
                   width: 42,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: _muted.withValues(alpha: 0.5),
+                    color: theme.colorScheme.onSurfaceVariant.withValues(
+                      alpha: 0.5,
+                    ),
                     borderRadius: BorderRadius.circular(10),
                   ),
                 ),
                 const SizedBox(height: 22),
-                const Text(
+                Text(
                   'Profile photo',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 19,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: theme.colorScheme.onSurface,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -173,7 +202,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                   _photoOption(
                     icon: Icons.delete_outline_rounded,
                     title: 'Remove profile photo',
-                    color: Colors.redAccent,
+                    color: theme.colorScheme.error,
                     onTap: () {
                       Navigator.pop(sheetContext);
                       _removeProfilePhoto();
@@ -191,15 +220,17 @@ class _ProfileScreenState extends State<ProfileScreen>
     required IconData icon,
     required String title,
     required VoidCallback onTap,
-    Color color = _gold,
+    Color? color,
   }) {
+    final effectiveColor = color ?? _primary;
+
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 5),
-      leading: Icon(icon, color: color),
+      leading: Icon(icon, color: effectiveColor),
       title: Text(
         title,
         style: TextStyle(
-          color: color == _gold ? Colors.white : color,
+          color: color ?? _text,
           fontSize: 14,
           fontWeight: FontWeight.w500,
         ),
@@ -245,7 +276,7 @@ class _ProfileScreenState extends State<ProfileScreen>
       });
 
       _showMessage('Profile photo updated successfully!');
-    } catch (error) {
+    } catch (_) {
       if (mounted) {
         _showMessage(
           'Unable to update your photo. Please try again.',
@@ -283,6 +314,10 @@ class _ProfileScreenState extends State<ProfileScreen>
       }
     }
   }
+
+  // --------------------------------------------------
+  // REFRESH USER
+  // --------------------------------------------------
 
   Future<void> _refreshUser({bool showMessage = true}) async {
     if (_isRefreshing) return;
@@ -331,6 +366,10 @@ class _ProfileScreenState extends State<ProfileScreen>
     }
   }
 
+  // --------------------------------------------------
+  // EDIT PROFILE NAME
+  // --------------------------------------------------
+
   Future<void> _editName() async {
     final newName = await showDialog<String>(
       context: context,
@@ -377,6 +416,10 @@ class _ProfileScreenState extends State<ProfileScreen>
     }
   }
 
+  // --------------------------------------------------
+  // EMAIL VERIFICATION
+  // --------------------------------------------------
+
   Future<void> _sendVerificationEmail() async {
     final user = _auth.currentUser;
 
@@ -409,6 +452,10 @@ class _ProfileScreenState extends State<ProfileScreen>
     }
   }
 
+  // --------------------------------------------------
+  // PASSWORD RESET
+  // --------------------------------------------------
+
   Future<void> _sendPasswordReset() async {
     final email = _auth.currentUser?.email;
 
@@ -438,6 +485,10 @@ class _ProfileScreenState extends State<ProfileScreen>
       }
     }
   }
+
+  // --------------------------------------------------
+  // CHANGE PASSWORD
+  // --------------------------------------------------
 
   Future<void> _changePassword() async {
     final passwords = await showDialog<Map<String, String>>(
@@ -511,13 +562,17 @@ class _ProfileScreenState extends State<ProfileScreen>
     }
   }
 
+  // --------------------------------------------------
+  // PROFILE UI COMPONENTS
+  // --------------------------------------------------
+
   Widget _sectionTitle(String title) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 13),
       child: Text(
         title.toUpperCase(),
-        style: const TextStyle(
-          color: _gold,
+        style: TextStyle(
+          color: _primary,
           fontSize: 11,
           letterSpacing: 2,
           fontWeight: FontWeight.bold,
@@ -530,7 +585,7 @@ class _ProfileScreenState extends State<ProfileScreen>
     required IconData icon,
     required String title,
     required String value,
-    Color valueColor = Colors.white,
+    Color? valueColor,
     Widget? trailing,
   }) {
     return Container(
@@ -539,7 +594,7 @@ class _ProfileScreenState extends State<ProfileScreen>
       decoration: BoxDecoration(
         color: _surface,
         borderRadius: BorderRadius.circular(17),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+        border: Border.all(color: _border),
       ),
       child: Row(
         children: [
@@ -547,25 +602,22 @@ class _ProfileScreenState extends State<ProfileScreen>
             width: 43,
             height: 43,
             decoration: BoxDecoration(
-              color: _orange.withValues(alpha: 0.12),
+              color: _primary.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(13),
             ),
-            child: Icon(icon, color: _gold, size: 21),
+            child: Icon(icon, color: _primary, size: 21),
           ),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  title,
-                  style: const TextStyle(color: _muted, fontSize: 12),
-                ),
+                Text(title, style: TextStyle(color: _muted, fontSize: 12)),
                 const SizedBox(height: 5),
                 Text(
                   value,
                   style: TextStyle(
-                    color: valueColor,
+                    color: valueColor ?? _text,
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                   ),
@@ -591,7 +643,7 @@ class _ProfileScreenState extends State<ProfileScreen>
       decoration: BoxDecoration(
         color: _surface,
         borderRadius: BorderRadius.circular(17),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+        border: Border.all(color: _border),
       ),
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -599,41 +651,41 @@ class _ProfileScreenState extends State<ProfileScreen>
           width: 43,
           height: 43,
           decoration: BoxDecoration(
-            color: _orange.withValues(alpha: 0.12),
+            color: _primary.withValues(alpha: 0.12),
             borderRadius: BorderRadius.circular(13),
           ),
-          child: Icon(icon, color: _gold, size: 21),
+          child: Icon(icon, color: _primary, size: 21),
         ),
         title: Text(
           title,
-          style: const TextStyle(
-            color: Colors.white,
+          style: TextStyle(
+            color: _text,
             fontWeight: FontWeight.w600,
             fontSize: 14,
           ),
         ),
         subtitle: Padding(
           padding: const EdgeInsets.only(top: 4),
-          child: Text(
-            subtitle,
-            style: const TextStyle(color: _muted, fontSize: 11),
-          ),
+          child: Text(subtitle, style: TextStyle(color: _muted, fontSize: 11)),
         ),
         trailing: loading
-            ? const SizedBox(
+            ? SizedBox(
                 width: 19,
                 height: 19,
-                child: CircularProgressIndicator(strokeWidth: 2, color: _gold),
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: _primary,
+                ),
               )
-            : const Icon(
-                Icons.arrow_forward_ios_rounded,
-                color: _gold,
-                size: 15,
-              ),
+            : Icon(Icons.arrow_forward_ios_rounded, color: _primary, size: 15),
         onTap: loading ? null : onTap,
       ),
     );
   }
+
+  // --------------------------------------------------
+  // PROFILE AVATAR
+  // --------------------------------------------------
 
   Widget _profileAvatar() {
     return Stack(
@@ -644,14 +696,14 @@ class _ProfileScreenState extends State<ProfileScreen>
           height: 108,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            gradient: const LinearGradient(
-              colors: [_orange, _gold],
+            gradient: LinearGradient(
+              colors: [_primary, _secondary],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
             boxShadow: [
               BoxShadow(
-                color: _orange.withValues(alpha: 0.25),
+                color: _primary.withValues(alpha: 0.25),
                 blurRadius: 25,
                 spreadRadius: 2,
               ),
@@ -660,11 +712,11 @@ class _ProfileScreenState extends State<ProfileScreen>
           padding: const EdgeInsets.all(4),
           child: ClipOval(
             child: _isLoadingPhoto
-                ? const ColoredBox(
+                ? ColoredBox(
                     color: _surfaceLight,
                     child: Center(
                       child: CircularProgressIndicator(
-                        color: _gold,
+                        color: _primary,
                         strokeWidth: 2,
                       ),
                     ),
@@ -684,7 +736,7 @@ class _ProfileScreenState extends State<ProfileScreen>
           right: -2,
           bottom: 1,
           child: Material(
-            color: _orange,
+            color: _primary,
             shape: const CircleBorder(),
             child: InkWell(
               customBorder: const CircleBorder(),
@@ -719,8 +771,8 @@ class _ProfileScreenState extends State<ProfileScreen>
       alignment: Alignment.center,
       child: Text(
         _initials,
-        style: const TextStyle(
-          color: _gold,
+        style: TextStyle(
+          color: _primary,
           fontSize: 34,
           fontWeight: FontWeight.bold,
         ),
@@ -728,21 +780,27 @@ class _ProfileScreenState extends State<ProfileScreen>
     );
   }
 
+  // --------------------------------------------------
+  // MAIN PROFILE SCREEN
+  // --------------------------------------------------
+
   @override
   Widget build(BuildContext context) {
     final user = _user;
     final isVerified = user?.emailVerified ?? false;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
 
     return Scaffold(
       backgroundColor: _background,
       appBar: AppBar(
         backgroundColor: _background,
         elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.white),
-        title: const Text(
+        iconTheme: IconThemeData(color: _text),
+        title: Text(
           'My Profile',
           style: TextStyle(
-            color: Colors.white,
+            color: _text,
             fontWeight: FontWeight.bold,
             fontSize: 19,
           ),
@@ -752,23 +810,23 @@ class _ProfileScreenState extends State<ProfileScreen>
             tooltip: 'Refresh profile',
             onPressed: _isRefreshing ? null : _refreshUser,
             icon: _isRefreshing
-                ? const SizedBox(
+                ? SizedBox(
                     width: 18,
                     height: 18,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: _gold,
+                      color: _primary,
                     ),
                   )
-                : const Icon(Icons.refresh_rounded, color: _gold),
+                : Icon(Icons.refresh_rounded, color: _primary),
           ),
         ],
       ),
       body: user == null
-          ? const Center(
+          ? Center(
               child: Text(
                 'Unable to load your profile.',
-                style: TextStyle(color: Colors.white),
+                style: TextStyle(color: _text),
               ),
             )
           : SafeArea(
@@ -777,6 +835,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // PROFILE HEADER
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.symmetric(
@@ -784,18 +843,18 @@ class _ProfileScreenState extends State<ProfileScreen>
                         vertical: 28,
                       ),
                       decoration: BoxDecoration(
-                        gradient: const LinearGradient(
+                        gradient: LinearGradient(
                           colors: [
-                            Color(0xFF32180C),
+                            scheme.primaryContainer,
                             _surface,
-                            Color(0xFF1C120B),
+                            scheme.surfaceContainerHighest,
                           ],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                         ),
                         borderRadius: BorderRadius.circular(25),
                         border: Border.all(
-                          color: _orange.withValues(alpha: 0.28),
+                          color: _primary.withValues(alpha: 0.28),
                         ),
                       ),
                       child: Column(
@@ -805,8 +864,8 @@ class _ProfileScreenState extends State<ProfileScreen>
                           Text(
                             _displayName,
                             textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              color: Colors.white,
+                            style: TextStyle(
+                              color: _text,
                               fontSize: 23,
                               fontWeight: FontWeight.bold,
                             ),
@@ -815,18 +874,18 @@ class _ProfileScreenState extends State<ProfileScreen>
                           Text(
                             _email,
                             textAlign: TextAlign.center,
-                            style: const TextStyle(color: _muted, fontSize: 13),
+                            style: TextStyle(color: _muted, fontSize: 13),
                           ),
                           const SizedBox(height: 20),
                           OutlinedButton.icon(
                             onPressed: _isSaving ? null : _editName,
                             icon: _isSaving
-                                ? const SizedBox(
+                                ? SizedBox(
                                     width: 15,
                                     height: 15,
                                     child: CircularProgressIndicator(
                                       strokeWidth: 2,
-                                      color: _gold,
+                                      color: _primary,
                                     ),
                                   )
                                 : const Icon(Icons.edit_outlined, size: 17),
@@ -834,9 +893,9 @@ class _ProfileScreenState extends State<ProfileScreen>
                               _isSaving ? 'Saving...' : 'Edit Profile',
                             ),
                             style: OutlinedButton.styleFrom(
-                              foregroundColor: _gold,
+                              foregroundColor: _primary,
                               side: BorderSide(
-                                color: _gold.withValues(alpha: 0.55),
+                                color: _primary.withValues(alpha: 0.55),
                               ),
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 20,
@@ -850,8 +909,12 @@ class _ProfileScreenState extends State<ProfileScreen>
                         ],
                       ),
                     ),
+
                     const SizedBox(height: 30),
+
+                    // ACCOUNT INFORMATION
                     _sectionTitle('Account information'),
+
                     _infoTile(
                       icon: Icons.person_outline,
                       title: 'Full name',
@@ -859,23 +922,26 @@ class _ProfileScreenState extends State<ProfileScreen>
                           ? user.displayName!
                           : 'Not added yet',
                     ),
+
                     _infoTile(
                       icon: Icons.email_outlined,
                       title: 'Email address',
                       value: _email,
                     ),
+
                     _infoTile(
                       icon: isVerified
                           ? Icons.verified_user_rounded
                           : Icons.warning_amber_rounded,
                       title: 'Email verification',
                       value: isVerified ? 'Verified' : 'Not verified',
-                      valueColor: isVerified ? const Color(0xFF70D69A) : _gold,
+                      valueColor: isVerified ? _success : _primary,
                       trailing: Icon(
                         isVerified ? Icons.check_circle : Icons.info_outline,
-                        color: isVerified ? const Color(0xFF70D69A) : _gold,
+                        color: isVerified ? _success : _primary,
                       ),
                     ),
+
                     if (!isVerified) ...[
                       const SizedBox(height: 5),
                       _actionTile(
@@ -886,8 +952,12 @@ class _ProfileScreenState extends State<ProfileScreen>
                         onTap: _sendVerificationEmail,
                       ),
                     ],
+
                     const SizedBox(height: 20),
+
+                    // SECURITY SETTINGS
                     _sectionTitle('Security settings'),
+
                     _actionTile(
                       icon: Icons.lock_reset_rounded,
                       title: 'Change password',
@@ -895,6 +965,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                       loading: _isChangingPassword,
                       onTap: _changePassword,
                     ),
+
                     _actionTile(
                       icon: Icons.mark_email_read_outlined,
                       title: 'Forgot password?',
@@ -902,21 +973,28 @@ class _ProfileScreenState extends State<ProfileScreen>
                       loading: _isSendingReset,
                       onTap: _sendPasswordReset,
                     ),
+
                     const SizedBox(height: 15),
+
+                    // SECURITY INFORMATION
                     Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
                         color: _surface,
                         borderRadius: BorderRadius.circular(17),
                         border: Border.all(
-                          color: _gold.withValues(alpha: 0.12),
+                          color: _primary.withValues(alpha: 0.16),
                         ),
                       ),
-                      child: const Row(
+                      child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(Icons.security_outlined, color: _gold, size: 22),
-                          SizedBox(width: 12),
+                          Icon(
+                            Icons.security_outlined,
+                            color: _primary,
+                            size: 22,
+                          ),
+                          const SizedBox(width: 12),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -924,11 +1002,11 @@ class _ProfileScreenState extends State<ProfileScreen>
                                 Text(
                                   'Your account is protected',
                                   style: TextStyle(
-                                    color: Colors.white,
+                                    color: _text,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
-                                SizedBox(height: 5),
+                                const SizedBox(height: 5),
                                 Text(
                                   'Your profile and authentication details are managed securely through Firebase Authentication.',
                                   style: TextStyle(
@@ -951,6 +1029,10 @@ class _ProfileScreenState extends State<ProfileScreen>
   }
 }
 
+// ======================================================
+// EDIT NAME DIALOG
+// ======================================================
+
 class _EditNameDialog extends StatefulWidget {
   final String initialName;
 
@@ -961,14 +1043,18 @@ class _EditNameDialog extends StatefulWidget {
 }
 
 class _EditNameDialogState extends State<_EditNameDialog> {
-  static const Color _background = Color(0xFF080604);
-  static const Color _surfaceLight = Color(0xFF21170F);
-  static const Color _orange = Color(0xFFFF6B24);
-  static const Color _gold = Color(0xFFFFC36A);
-  static const Color _muted = Color(0xFFB5A99D);
-
   late final TextEditingController _controller;
   String? _error;
+
+  Color get _background => Theme.of(context).scaffoldBackgroundColor;
+
+  Color get _surface => Theme.of(context).colorScheme.surfaceContainerHighest;
+
+  Color get _primary => Theme.of(context).colorScheme.primary;
+
+  Color get _text => Theme.of(context).colorScheme.onSurface;
+
+  Color get _muted => Theme.of(context).colorScheme.onSurfaceVariant;
 
   @override
   void initState() {
@@ -1001,20 +1087,20 @@ class _EditNameDialogState extends State<_EditNameDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      backgroundColor: _surfaceLight,
+      backgroundColor: _surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(22),
-        side: BorderSide(color: _orange.withValues(alpha: 0.3)),
+        side: BorderSide(color: _primary.withValues(alpha: 0.3)),
       ),
-      title: const Text(
+      title: Text(
         'Edit your name',
-        style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+        style: TextStyle(color: _text, fontWeight: FontWeight.bold),
       ),
       content: TextField(
         controller: _controller,
         autofocus: true,
         maxLength: 40,
-        style: const TextStyle(color: Colors.white),
+        style: TextStyle(color: _text),
         onChanged: (_) {
           if (_error != null) {
             setState(() => _error = null);
@@ -1023,10 +1109,10 @@ class _EditNameDialogState extends State<_EditNameDialog> {
         onSubmitted: (_) => _submit(),
         decoration: InputDecoration(
           hintText: 'Enter your full name',
-          hintStyle: const TextStyle(color: _muted),
-          counterStyle: const TextStyle(color: _muted),
+          hintStyle: TextStyle(color: _muted),
+          counterStyle: TextStyle(color: _muted),
           errorText: _error,
-          prefixIcon: const Icon(Icons.person_outline, color: _gold),
+          prefixIcon: Icon(Icons.person_outline, color: _primary),
           filled: true,
           fillColor: _background,
           border: OutlineInputBorder(
@@ -1035,18 +1121,18 @@ class _EditNameDialogState extends State<_EditNameDialog> {
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: _orange),
+            borderSide: BorderSide(color: _primary),
           ),
         ),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel', style: TextStyle(color: _muted)),
+          child: Text('Cancel', style: TextStyle(color: _muted)),
         ),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
-            backgroundColor: _orange,
+            backgroundColor: _primary,
             foregroundColor: Colors.white,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
@@ -1060,6 +1146,10 @@ class _EditNameDialogState extends State<_EditNameDialog> {
   }
 }
 
+// ======================================================
+// CHANGE PASSWORD DIALOG
+// ======================================================
+
 class _ChangePasswordDialog extends StatefulWidget {
   const _ChangePasswordDialog();
 
@@ -1068,14 +1158,10 @@ class _ChangePasswordDialog extends StatefulWidget {
 }
 
 class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
-  static const Color _background = Color(0xFF080604);
-  static const Color _surfaceLight = Color(0xFF21170F);
-  static const Color _orange = Color(0xFFFF6B24);
-  static const Color _gold = Color(0xFFFFC36A);
-  static const Color _muted = Color(0xFFB5A99D);
-
   final TextEditingController _currentController = TextEditingController();
+
   final TextEditingController _newController = TextEditingController();
+
   final TextEditingController _confirmController = TextEditingController();
 
   bool _obscureCurrent = true;
@@ -1085,6 +1171,16 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
   String? _currentError;
   String? _newError;
   String? _confirmError;
+
+  Color get _background => Theme.of(context).scaffoldBackgroundColor;
+
+  Color get _surface => Theme.of(context).colorScheme.surfaceContainerHighest;
+
+  Color get _primary => Theme.of(context).colorScheme.primary;
+
+  Color get _text => Theme.of(context).colorScheme.onSurface;
+
+  Color get _muted => Theme.of(context).colorScheme.onSurfaceVariant;
 
   @override
   void dispose() {
@@ -1101,6 +1197,7 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
 
     setState(() {
       _currentError = current.isEmpty ? 'Enter your current password.' : null;
+
       _newError = newPassword.length < 6 ? 'Use at least 6 characters.' : null;
 
       if (newPassword.isNotEmpty && newPassword == current) {
@@ -1132,7 +1229,7 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
       controller: controller,
       obscureText: obscure,
       textInputAction: textInputAction,
-      style: const TextStyle(color: Colors.white),
+      style: TextStyle(color: _text),
       onChanged: (_) {
         if (error != null) {
           setState(() {
@@ -1144,9 +1241,9 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
       },
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: const TextStyle(color: _muted),
+        labelStyle: TextStyle(color: _muted),
         errorText: error,
-        prefixIcon: const Icon(Icons.lock_outline, color: _gold),
+        prefixIcon: Icon(Icons.lock_outline, color: _primary),
         suffixIcon: IconButton(
           onPressed: onToggle,
           icon: Icon(
@@ -1162,7 +1259,7 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(13),
-          borderSide: const BorderSide(color: _orange),
+          borderSide: BorderSide(color: _primary),
         ),
       ),
     );
@@ -1171,14 +1268,14 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      backgroundColor: _surfaceLight,
+      backgroundColor: _surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(22),
-        side: BorderSide(color: _orange.withValues(alpha: 0.3)),
+        side: BorderSide(color: _primary.withValues(alpha: 0.3)),
       ),
-      title: const Text(
+      title: Text(
         'Change password',
-        style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+        style: TextStyle(color: _text, fontWeight: FontWeight.bold),
       ),
       content: SingleChildScrollView(
         child: Column(
@@ -1191,7 +1288,9 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
               error: _currentError,
               textInputAction: TextInputAction.next,
               onToggle: () {
-                setState(() => _obscureCurrent = !_obscureCurrent);
+                setState(() {
+                  _obscureCurrent = !_obscureCurrent;
+                });
               },
             ),
             const SizedBox(height: 14),
@@ -1202,7 +1301,9 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
               error: _newError,
               textInputAction: TextInputAction.next,
               onToggle: () {
-                setState(() => _obscureNew = !_obscureNew);
+                setState(() {
+                  _obscureNew = !_obscureNew;
+                });
               },
             ),
             const SizedBox(height: 14),
@@ -1213,7 +1314,9 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
               error: _confirmError,
               textInputAction: TextInputAction.done,
               onToggle: () {
-                setState(() => _obscureConfirm = !_obscureConfirm);
+                setState(() {
+                  _obscureConfirm = !_obscureConfirm;
+                });
               },
             ),
           ],
@@ -1222,11 +1325,11 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel', style: TextStyle(color: _muted)),
+          child: Text('Cancel', style: TextStyle(color: _muted)),
         ),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
-            backgroundColor: _orange,
+            backgroundColor: _primary,
             foregroundColor: Colors.white,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),

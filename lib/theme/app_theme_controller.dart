@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 enum DynamicIslandDisplayMode { alwaysVisible, whileTimerRuns }
@@ -13,12 +14,18 @@ class AppThemeController extends ChangeNotifier {
   static const _shadeKey = 'app_theme_shade';
 
   static const _dynamicIslandKey = 'advanced_dynamic_island_enabled';
+
   static const _dynamicIslandDisplayModeKey =
       'advanced_dynamic_island_display_mode';
 
   static const _componentColorPrefix = 'advanced_component_color_';
 
+  static const MethodChannel _dynamicIslandChannel = MethodChannel(
+    'com.example.todoapp/dynamic_island',
+  );
+
   static const Set<String> customizableComponents = {
+    'appBar',
     'background',
     'card',
     'text',
@@ -37,10 +44,8 @@ class AppThemeController extends ChangeNotifier {
   String _colorFamily = 'espresso';
   int _colorShade = 600;
 
-  // Advanced theme settings.
   bool _dynamicIslandEnabled = true;
 
-  // Always Visible is the default display mode.
   DynamicIslandDisplayMode _dynamicIslandDisplayMode =
       DynamicIslandDisplayMode.alwaysVisible;
 
@@ -62,13 +67,20 @@ class AppThemeController extends ChangeNotifier {
       _dynamicIslandDisplayMode == DynamicIslandDisplayMode.whileTimerRuns;
 
   Color? componentColor(String component) {
-    if (!customizableComponents.contains(component)) return null;
+    if (!customizableComponents.contains(component)) {
+      return null;
+    }
+
     return _customColors[component];
   }
 
   bool hasCustomColor(String component) {
     return _customColors.containsKey(component);
   }
+
+  // --------------------------------------------------
+  // LOAD SAVED SETTINGS
+  // --------------------------------------------------
 
   Future<void> load() async {
     final preferences = await SharedPreferences.getInstance();
@@ -113,6 +125,66 @@ class AppThemeController extends ChangeNotifier {
     }
 
     notifyListeners();
+
+    await _syncDynamicIslandTheme();
+  }
+
+  // --------------------------------------------------
+  // DYNAMIC ISLAND THEME SYNCHRONISATION
+  // --------------------------------------------------
+
+  Future<void> _syncDynamicIslandTheme() async {
+    try {
+      if (!_dynamicIslandEnabled) {
+        await _dynamicIslandChannel.invokeMethod('hideOverlay');
+        return;
+      }
+
+      final primary = AppPalette.primary(this);
+
+      final brightness = _themeMode == ThemeMode.system
+          ? WidgetsBinding.instance.platformDispatcher.platformBrightness
+          : _themeMode == ThemeMode.dark
+          ? Brightness.dark
+          : Brightness.light;
+
+      final isDark = brightness == Brightness.dark;
+
+      final defaultBackground = isDark
+          ? (_colorFamily == 'espresso'
+                ? const Color(0xFF21140F)
+                : const Color(0xFF1C1C23))
+          : Colors.white;
+
+      final defaultText = isDark
+          ? const Color(0xFFF5E6D3)
+          : const Color(0xFF242424);
+
+      final background =
+          componentColor('dynamicIslandBackground') ?? defaultBackground;
+
+      final text = componentColor('dynamicIslandText') ?? defaultText;
+
+      final icon = componentColor('dynamicIslandIcon') ?? primary;
+
+      final border =
+          componentColor('dynamicIslandBorder') ??
+          primary.withValues(alpha: 0.75);
+
+      final glow =
+          componentColor('dynamicIslandGlow') ??
+          primary.withValues(alpha: 0.40);
+
+      await _dynamicIslandChannel.invokeMethod('updateOverlayTheme', {
+        'backgroundColor': background.toARGB32(),
+        'textColor': text.toARGB32(),
+        'accentColor': icon.toARGB32(),
+        'borderColor': border.toARGB32(),
+        'glowColor': glow.toARGB32(),
+      });
+    } catch (error) {
+      debugPrint('Dynamic Island theme sync: $error');
+    }
   }
 
   // --------------------------------------------------
@@ -125,20 +197,26 @@ class AppThemeController extends ChangeNotifier {
     _themeMode = mode;
 
     final preferences = await SharedPreferences.getInstance();
+
     await preferences.setString(_modeKey, mode.name);
 
     notifyListeners();
+    await _syncDynamicIslandTheme();
   }
 
   Future<void> setColorFamily(String family) async {
-    if (!AppPalette.colorFamilies.containsKey(family)) return;
+    if (!AppPalette.colorFamilies.containsKey(family)) {
+      return;
+    }
 
     _colorFamily = family;
 
     final preferences = await SharedPreferences.getInstance();
+
     await preferences.setString(_familyKey, family);
 
     notifyListeners();
+    await _syncDynamicIslandTheme();
   }
 
   Future<void> setColorShade(int shade) async {
@@ -149,9 +227,11 @@ class AppThemeController extends ChangeNotifier {
     _colorShade = shade;
 
     final preferences = await SharedPreferences.getInstance();
+
     await preferences.setInt(_shadeKey, shade);
 
     notifyListeners();
+    await _syncDynamicIslandTheme();
   }
 
   // --------------------------------------------------
@@ -164,9 +244,11 @@ class AppThemeController extends ChangeNotifier {
     _dynamicIslandEnabled = enabled;
 
     final preferences = await SharedPreferences.getInstance();
+
     await preferences.setBool(_dynamicIslandKey, enabled);
 
     notifyListeners();
+    await _syncDynamicIslandTheme();
   }
 
   Future<void> setDynamicIslandDisplayMode(
@@ -177,6 +259,7 @@ class AppThemeController extends ChangeNotifier {
     _dynamicIslandDisplayMode = mode;
 
     final preferences = await SharedPreferences.getInstance();
+
     await preferences.setString(_dynamicIslandDisplayModeKey, mode.name);
 
     notifyListeners();
@@ -199,6 +282,7 @@ class AppThemeController extends ChangeNotifier {
     );
 
     notifyListeners();
+    await _syncDynamicIslandTheme();
   }
 
   Future<void> clearComponentColor(String component) async {
@@ -211,6 +295,7 @@ class AppThemeController extends ChangeNotifier {
     await preferences.remove('$_componentColorPrefix$component');
 
     notifyListeners();
+    await _syncDynamicIslandTheme();
   }
 
   Future<void> clearAllComponentColors() async {
@@ -223,6 +308,7 @@ class AppThemeController extends ChangeNotifier {
     _customColors.clear();
 
     notifyListeners();
+    await _syncDynamicIslandTheme();
   }
 
   // --------------------------------------------------
@@ -239,15 +325,18 @@ class AppThemeController extends ChangeNotifier {
     _customColors.clear();
 
     _dynamicIslandEnabled = true;
+
     _dynamicIslandDisplayMode = DynamicIslandDisplayMode.alwaysVisible;
 
     await preferences.setBool(_dynamicIslandKey, true);
+
     await preferences.setString(
       _dynamicIslandDisplayModeKey,
       DynamicIslandDisplayMode.alwaysVisible.name,
     );
 
     notifyListeners();
+    await _syncDynamicIslandTheme();
   }
 
   // --------------------------------------------------
@@ -262,6 +351,7 @@ class AppThemeController extends ChangeNotifier {
     _colorShade = 600;
 
     _dynamicIslandEnabled = true;
+
     _dynamicIslandDisplayMode = DynamicIslandDisplayMode.alwaysVisible;
 
     _customColors.clear();
@@ -275,237 +365,34 @@ class AppThemeController extends ChangeNotifier {
     }
 
     await preferences.setBool(_dynamicIslandKey, true);
+
     await preferences.setString(
       _dynamicIslandDisplayModeKey,
       DynamicIslandDisplayMode.alwaysVisible.name,
     );
 
     notifyListeners();
+    await _syncDynamicIslandTheme();
   }
 }
 
+// ======================================================
+// APP PALETTE
+// ======================================================
+
 class AppPalette {
-  static const Map<String, Map<int, Color>> colorFamilies = {
-    'espresso': {
-      50: Color(0xFFFFF3E8),
-      100: Color(0xFFFFE0C2),
-      200: Color(0xFFFFC18F),
-      300: Color(0xFFF5A15E),
-      400: Color(0xFFE7833D),
-      500: Color(0xFFD96D2D),
-      600: Color(0xFFC96828),
-      700: Color(0xFF9E481F),
-      800: Color(0xFF713018),
-      900: Color(0xFF3D1C11),
-    },
-    'purple': {
-      50: Color(0xFFF3E5F5),
-      100: Color(0xFFE1BEE7),
-      200: Color(0xFFCE93D8),
-      300: Color(0xFFBA68C8),
-      400: Color(0xFFAB47BC),
-      500: Color(0xFF9C27B0),
-      600: Color(0xFF8E24AA),
-      700: Color(0xFF7B1FA2),
-      800: Color(0xFF6A1B9A),
-      900: Color(0xFF4A148C),
-    },
-    'pink': {
-      50: Color(0xFFFCE4EC),
-      100: Color(0xFFF8BBD0),
-      200: Color(0xFFF48FB1),
-      300: Color(0xFFF06292),
-      400: Color(0xFFEC407A),
-      500: Color(0xFFE91E63),
-      600: Color(0xFFD81B60),
-      700: Color(0xFFC2185B),
-      800: Color(0xFFAD1457),
-      900: Color(0xFF880E4F),
-    },
-    'violet': {
-      50: Color(0xFFEDE7F6),
-      100: Color(0xFFD1C4E9),
-      200: Color(0xFFB39DDB),
-      300: Color(0xFF9575CD),
-      400: Color(0xFF7E57C2),
-      500: Color(0xFF673AB7),
-      600: Color(0xFF5E35B1),
-      700: Color(0xFF512DA8),
-      800: Color(0xFF4527A0),
-      900: Color(0xFF311B92),
-    },
-    'yellow': {
-      50: Color(0xFFFFFDE7),
-      100: Color(0xFFFFF9C4),
-      200: Color(0xFFFFF59D),
-      300: Color(0xFFFFF176),
-      400: Color(0xFFFFEE58),
-      500: Color(0xFFFFEB3B),
-      600: Color(0xFFFDD835),
-      700: Color(0xFFFBC02D),
-      800: Color(0xFFF9A825),
-      900: Color(0xFFF57F17),
-    },
-    'blue': {
-      50: Color(0xFFE3F2FD),
-      100: Color(0xFFBBDEFB),
-      200: Color(0xFF90CAF9),
-      300: Color(0xFF64B5F6),
-      400: Color(0xFF42A5F5),
-      500: Color(0xFF2196F3),
-      600: Color(0xFF1E88E5),
-      700: Color(0xFF1976D2),
-      800: Color(0xFF1565C0),
-      900: Color(0xFF0D47A1),
-    },
-    'green': {
-      50: Color(0xFFE8F5E9),
-      100: Color(0xFFC8E6C9),
-      200: Color(0xFFA5D6A7),
-      300: Color(0xFF81C784),
-      400: Color(0xFF66BB6A),
-      500: Color(0xFF4CAF50),
-      600: Color(0xFF43A047),
-      700: Color(0xFF388E3C),
-      800: Color(0xFF2E7D32),
-      900: Color(0xFF1B5E20),
-    },
-    'red': {
-      50: Color(0xFFFFEBEE),
-      100: Color(0xFFFFCDD2),
-      200: Color(0xFFEF9A9A),
-      300: Color(0xFFE57373),
-      400: Color(0xFFEF5350),
-      500: Color(0xFFF44336),
-      600: Color(0xFFE53935),
-      700: Color(0xFFD32F2F),
-      800: Color(0xFFC62828),
-      900: Color(0xFFB71C1C),
-    },
-
-    'cyan': {
-      50: Color(0xFFE0F7FA),
-      100: Color(0xFFB2EBF2),
-      200: Color(0xFF80DEEA),
-      300: Color(0xFF4DD0E1),
-      400: Color(0xFF26C6DA),
-      500: Color(0xFF00BCD4),
-      600: Color(0xFF00ACC1),
-      700: Color(0xFF0097A7),
-      800: Color(0xFF00838F),
-      900: Color(0xFF006064),
-    },
-    'indigo': {
-      50: Color(0xFFE8EAF6),
-      100: Color(0xFFC5CAE9),
-      200: Color(0xFF9FA8DA),
-      300: Color(0xFF7986CB),
-      400: Color(0xFF5C6BC0),
-      500: Color(0xFF3F51B5),
-      600: Color(0xFF3949AB),
-      700: Color(0xFF303F9F),
-      800: Color(0xFF283593),
-      900: Color(0xFF1A237E),
-    },
-    'deepOrange': {
-      50: Color(0xFFFBE9E7),
-      100: Color(0xFFFFCCBC),
-      200: Color(0xFFFFAB91),
-      300: Color(0xFFFF8A65),
-      400: Color(0xFFFF7043),
-      500: Color(0xFFFF5722),
-      600: Color(0xFFF4511E),
-      700: Color(0xFFE64A19),
-      800: Color(0xFFD84315),
-      900: Color(0xFFBF360C),
-    },
-    'lime': {
-      50: Color(0xFFF9FBE7),
-      100: Color(0xFFF0F4C3),
-      200: Color(0xFFE6EE9C),
-      300: Color(0xFFDCE775),
-      400: Color(0xFFD4E157),
-      500: Color(0xFFCDDC39),
-      600: Color(0xFFC0CA33),
-      700: Color(0xFFAFB42B),
-      800: Color(0xFF9E9D24),
-      900: Color(0xFF827717),
-    },
-    'amber': {
-      50: Color(0xFFFFF8E1),
-      100: Color(0xFFFFECB3),
-      200: Color(0xFFFFE082),
-      300: Color(0xFFFFD54F),
-      400: Color(0xFFFFCA28),
-      500: Color(0xFFFFC107),
-      600: Color(0xFFFFB300),
-      700: Color(0xFFFFA000),
-      800: Color(0xFFFF8F00),
-      900: Color(0xFFFF6F00),
-    },
-    'brown': {
-      50: Color(0xFFEFEBE9),
-      100: Color(0xFFD7CCC8),
-      200: Color(0xFFBCAAA4),
-      300: Color(0xFFA1887F),
-      400: Color(0xFF8D6E63),
-      500: Color(0xFF795548),
-      600: Color(0xFF6D4C41),
-      700: Color(0xFF5D4037),
-      800: Color(0xFF4E342E),
-      900: Color(0xFF3E2723),
-    },
-    'blueGrey': {
-      50: Color(0xFFECEFF1),
-      100: Color(0xFFCFD8DC),
-      200: Color(0xFFB0BEC5),
-      300: Color(0xFF90A4AE),
-      400: Color(0xFF78909C),
-      500: Color(0xFF607D8B),
-      600: Color(0xFF546E7A),
-      700: Color(0xFF455A64),
-      800: Color(0xFF37474F),
-      900: Color(0xFF263238),
-    },
-    'magenta': {
-      50: Color(0xFFFCE4EC),
-      100: Color(0xFFF8BBD0),
-      200: Color(0xFFF48FB1),
-      300: Color(0xFFEC407A),
-      400: Color(0xFFD81B60),
-      500: Color(0xFFC2185B),
-      600: Color(0xFFAD1457),
-      700: Color(0xFF880E4F),
-      800: Color(0xFF6A1B4D),
-      900: Color(0xFF4A1035),
-    },
-    'mint': {
-      50: Color(0xFFE8F5E9),
-      100: Color(0xFFC8E6C9),
-      200: Color(0xFFA5D6A7),
-      300: Color(0xFF81C784),
-      400: Color(0xFF66BB6A),
-      500: Color(0xFF4CAF50),
-      600: Color(0xFF43A047),
-      700: Color(0xFF388E3C),
-      800: Color(0xFF2E7D32),
-      900: Color(0xFF1B5E20),
-    },
-
-    'teal': {
-      50: Color(0xFFE0F2F1),
-      100: Color(0xFFB2DFDB),
-      200: Color(0xFF80CBC4),
-      300: Color(0xFF4DB6AC),
-      400: Color(0xFF26A69A),
-      500: Color(0xFF009688),
-      600: Color(0xFF00897B),
-      700: Color(0xFF00796B),
-      800: Color(0xFF00695C),
-      900: Color(0xFF004D40),
-    },
-  };
-
+  static const List<int> shades = [
+    50,
+    100,
+    200,
+    300,
+    400,
+    500,
+    600,
+    700,
+    800,
+    900,
+  ];
   static const Map<int, String> shadeLabels = {
     50: '50',
     100: '100',
@@ -518,141 +405,208 @@ class AppPalette {
     800: '800',
     900: '900',
   };
+  // Base colours for all 18 colour families.
+  static const Map<String, Color> _baseColors = {
+    'espresso': Color(0xFFC96828),
+    'purple': Color(0xFF9C27B0),
+    'pink': Color(0xFFE91E63),
+    'violet': Color(0xFF673AB7),
+    'yellow': Color(0xFFFFC107),
+    'blue': Color(0xFF2196F3),
+    'green': Color(0xFF4CAF50),
+    'red': Color(0xFFF44336),
+    'cyan': Color(0xFF00BCD4),
+    'indigo': Color(0xFF3F51B5),
+    'deepOrange': Color(0xFFFF5722),
+    'lime': Color(0xFF8BC34A),
+    'amber': Color(0xFFFFC107),
+    'brown': Color(0xFF795548),
+    'blueGrey': Color(0xFF607D8B),
+    'magenta': Color(0xFFD81B60),
+    'mint': Color(0xFF3EB489),
+    'teal': Color(0xFF009688),
+  };
 
-  static Color primary(AppThemeController controller) {
-    return colorFamilies[controller.colorFamily]![controller.colorShade]!;
+  // Creates the 10 shades for each family.
+  static Map<int, Color> _createShades(Color base) {
+    final Map<int, Color> result = {};
+
+    for (final shade in shades) {
+      final Color color;
+
+      if (shade < 500) {
+        final amount = (500 - shade) / 500;
+        color = Color.lerp(Colors.white, base, 1 - amount)!;
+      } else if (shade == 500) {
+        color = base;
+      } else {
+        final amount = (shade - 500) / 500;
+        color = Color.lerp(base, Colors.black, amount * 0.75)!;
+      }
+
+      result[shade] = color;
+    }
+
+    return result;
   }
+
+  // All colour families and their shades.
+  static final Map<String, Map<int, Color>> colorFamilies = {
+    for (final entry in _baseColors.entries)
+      entry.key: _createShades(entry.value),
+  };
+
+  // Returns the currently selected primary colour.
+  static Color primary(AppThemeController controller) {
+    return colorFamilies[controller.colorFamily]![controller.colorShade] ??
+        colorFamilies['espresso']![600]!;
+  }
+
+  // --------------------------------------------------
+  // LIGHT THEME
+  // --------------------------------------------------
 
   static ThemeData lightTheme(AppThemeController controller) {
-    final seed = primary(controller);
+    final primaryColor = primary(controller);
 
-    final scheme = ColorScheme.fromSeed(
-      seedColor: seed,
-      brightness: Brightness.light,
-    ).copyWith(primary: seed, surface: Colors.white);
+    const background = Color(0xFFF8F5F2);
+    const surface = Colors.white;
+    const textColor = Color(0xFF242424);
 
-    return ThemeData(
-      useMaterial3: true,
-      brightness: Brightness.light,
-      colorScheme: scheme,
-      scaffoldBackgroundColor: Colors.white,
-      appBarTheme: const AppBarTheme(
-        backgroundColor: Colors.white,
-        foregroundColor: Color(0xFF242424),
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-      ),
-      cardTheme: CardThemeData(
-        color: const Color(0xFFF8F8F8),
-        surfaceTintColor: Colors.transparent,
-        elevation: 1,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-      ),
-      floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: seed,
-        foregroundColor: Colors.white,
-      ),
-      inputDecorationTheme: InputDecorationTheme(
-        filled: true,
-        fillColor: const Color(0xFFF5F5F5),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide.none,
-        ),
-      ),
-    );
-  }
+    final customBackground =
+        controller.componentColor('background') ?? background;
 
-  static ThemeData darkTheme(AppThemeController controller) {
-    final seed = primary(controller);
-    final isEspresso = controller.colorFamily == 'espresso';
+    final customCard = controller.componentColor('card') ?? surface;
 
-    final background = isEspresso
-        ? const Color(0xFF120B08)
-        : const Color(0xFF101014);
+    final customText = controller.componentColor('text') ?? textColor;
 
-    final surface = isEspresso
-        ? const Color(0xFF21140F)
-        : const Color(0xFF1C1C23);
+    final customAppBar = controller.componentColor('appBar') ?? primaryColor;
 
-    final elevated = isEspresso
-        ? const Color(0xFF2C1A12)
-        : const Color(0xFF282832);
+    final customButton = controller.componentColor('button') ?? primaryColor;
 
-    final foreground = isEspresso
-        ? const Color(0xFFF5E6D3)
-        : const Color(0xFFF2F0F7);
-
-    final scheme = ColorScheme.fromSeed(
-      seedColor: seed,
-      brightness: Brightness.dark,
-    ).copyWith(primary: seed, surface: surface, onSurface: foreground);
+    final customIcon = controller.componentColor('icon') ?? primaryColor;
 
     return ThemeData(
       useMaterial3: true,
-      brightness: Brightness.dark,
-      colorScheme: scheme,
-      scaffoldBackgroundColor: background,
+      brightness: Brightness.light,
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: primaryColor,
+        brightness: Brightness.light,
+        primary: primaryColor,
+        surface: surface,
+      ),
+      scaffoldBackgroundColor: customBackground,
       appBarTheme: AppBarTheme(
-        backgroundColor: background,
-        foregroundColor: seed,
-        surfaceTintColor: Colors.transparent,
+        backgroundColor: customAppBar,
+        foregroundColor: Colors.white,
         elevation: 0,
-        titleTextStyle: TextStyle(
-          color: foreground,
-          fontSize: 20,
-          fontWeight: FontWeight.w900,
-        ),
-      ),
-      iconTheme: IconThemeData(color: seed),
-      textTheme: ThemeData.dark().textTheme.apply(
-        bodyColor: foreground,
-        displayColor: foreground,
+        centerTitle: false,
       ),
       cardTheme: CardThemeData(
-        color: surface,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
+        color: customCard,
+        elevation: 2,
+        margin: const EdgeInsets.all(8),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       ),
+      textTheme: ThemeData.light().textTheme.apply(
+        bodyColor: customText,
+        displayColor: customText,
+      ),
+      iconTheme: IconThemeData(color: customIcon),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: seed,
+          backgroundColor: customButton,
           foregroundColor: Colors.white,
-          textStyle: const TextStyle(fontWeight: FontWeight.w800),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),
         ),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: seed,
+        backgroundColor: controller.componentColor('fab') ?? primaryColor,
         foregroundColor: Colors.white,
-        elevation: 8,
       ),
-      inputDecorationTheme: InputDecorationTheme(
-        filled: true,
-        fillColor: elevated,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide.none,
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: controller.componentColor('progress') ?? primaryColor,
+      ),
+    );
+  }
+
+  // --------------------------------------------------
+  // DARK THEME
+  // --------------------------------------------------
+
+  static ThemeData darkTheme(AppThemeController controller) {
+    final primaryColor = primary(controller);
+
+    final isEspresso = controller.colorFamily == 'espresso';
+
+    final background = isEspresso
+        ? const Color(0xFF120B08)
+        : const Color(0xFF121218);
+
+    final surface = isEspresso
+        ? const Color(0xFF21140F)
+        : const Color(0xFF1E1E27);
+
+    const textColor = Color(0xFFF5E6D3);
+
+    final customBackground =
+        controller.componentColor('background') ?? background;
+
+    final customCard = controller.componentColor('card') ?? surface;
+
+    final customText = controller.componentColor('text') ?? textColor;
+
+    final customAppBar = controller.componentColor('appBar') ?? surface;
+
+    final customButton = controller.componentColor('button') ?? primaryColor;
+
+    final customIcon = controller.componentColor('icon') ?? primaryColor;
+
+    return ThemeData(
+      useMaterial3: true,
+      brightness: Brightness.dark,
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: primaryColor,
+        brightness: Brightness.dark,
+        primary: primaryColor,
+        surface: surface,
+      ),
+      scaffoldBackgroundColor: customBackground,
+      appBarTheme: AppBarTheme(
+        backgroundColor: customAppBar,
+        foregroundColor: textColor,
+        elevation: 0,
+        centerTitle: false,
+      ),
+      cardTheme: CardThemeData(
+        color: customCard,
+        elevation: 3,
+        margin: const EdgeInsets.all(8),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      ),
+      textTheme: ThemeData.dark().textTheme.apply(
+        bodyColor: customText,
+        displayColor: customText,
+      ),
+      iconTheme: IconThemeData(color: customIcon),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: customButton,
+          foregroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
         ),
       ),
-      dividerTheme: DividerThemeData(color: seed.withValues(alpha: 0.25)),
-      dialogTheme: DialogThemeData(
-        backgroundColor: surface,
-        surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: controller.componentColor('fab') ?? primaryColor,
+        foregroundColor: Colors.white,
       ),
-      bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: background,
-        surfaceTintColor: Colors.transparent,
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: controller.componentColor('progress') ?? primaryColor,
       ),
-      popupMenuTheme: PopupMenuThemeData(
-        color: elevated,
-        surfaceTintColor: Colors.transparent,
-      ),
-      progressIndicatorTheme: ProgressIndicatorThemeData(color: seed),
     );
   }
 }

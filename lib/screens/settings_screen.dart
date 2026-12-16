@@ -1,10 +1,125 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 
+import '../providers/todo_provider.dart';
 import 'advanced_theming_screen.dart';
 import '../theme/app_theme_controller.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
+
+  static const MethodChannel _dynamicIslandChannel = MethodChannel(
+    'com.example.todoapp/dynamic_island',
+  );
+
+  Future<void> _testDynamicIsland(BuildContext context) async {
+    final controller = AppThemeController.instance;
+
+    try {
+      // Check Android overlay permission.
+      final hasPermission = await _dynamicIslandChannel.invokeMethod<bool>(
+        'hasOverlayPermission',
+      );
+
+      if (!context.mounted) return;
+
+      if (hasPermission != true) {
+        await _dynamicIslandChannel.invokeMethod<void>('openOverlaySettings');
+
+        if (!context.mounted) return;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Enable Display over other apps, return here, '
+              'and tap Test Dynamic Island again.',
+            ),
+            duration: Duration(seconds: 5),
+          ),
+        );
+        return;
+      }
+
+      // Get the currently selected theme colours.
+      final theme = Theme.of(context);
+
+      final accent =
+          controller.componentColor('dynamicIslandIcon') ??
+          AppPalette.primary(controller);
+
+      final background =
+          controller.componentColor('dynamicIslandBackground') ??
+          Color.lerp(
+            theme.colorScheme.surface,
+            accent,
+            theme.brightness == Brightness.dark ? 0.18 : 0.10,
+          )!;
+
+      final textColor =
+          controller.componentColor('dynamicIslandText') ??
+          (background.computeLuminance() > 0.42
+              ? const Color(0xFF242424)
+              : Colors.white);
+
+      final border =
+          controller.componentColor('dynamicIslandBorder') ??
+          accent.withValues(alpha: 0.75);
+
+      // Get the actual running task from TodoProvider.
+      final todoProvider = context.read<TodoProvider>();
+
+      final runningTodo = todoProvider.runningTodo;
+
+      // Get the actual elapsed work time.
+      final elapsedSeconds = runningTodo?.elapsedWorkSeconds ?? 0;
+
+      final hours = elapsedSeconds ~/ 3600;
+      final minutes = (elapsedSeconds % 3600) ~/ 60;
+      final seconds = elapsedSeconds % 60;
+
+      // Format the timer as HH:MM:SS.
+      final timerText =
+          '${hours.toString().padLeft(2, '0')}:'
+          '${minutes.toString().padLeft(2, '0')}:'
+          '${seconds.toString().padLeft(2, '0')}';
+
+      // Send the actual task, timer and theme colours to Android.
+      await _dynamicIslandChannel.invokeMethod<void>('showDemoOverlay', {
+        'task': runningTodo?.title ?? 'No active task',
+        'timer': timerText,
+        'backgroundColor': background.toARGB32(),
+        'textColor': textColor.toARGB32(),
+        'accentColor': accent.toARGB32(),
+        'borderColor': border.toARGB32(),
+        'glowColor': accent.withValues(alpha: 0.4).toARGB32(),
+      });
+
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            runningTodo != null
+                ? 'Dynamic Island displaying: ${runningTodo.title}'
+                : 'Dynamic Island opened. No task timer is running.',
+          ),
+        ),
+      );
+    } on PlatformException catch (error) {
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Dynamic Island error: ${error.message}')),
+      );
+    } catch (error) {
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Unable to start Dynamic Island: $error')),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -27,6 +142,17 @@ class SettingsScreen extends StatelessWidget {
             style: theme.textTheme.bodyMedium,
           ),
           const SizedBox(height: 24),
+
+          // Dynamic Island test
+          _SettingsTile(
+            icon: Icons.dynamic_feed_rounded,
+            title: 'Test Dynamic Island',
+            subtitle: 'Display a floating pill with your running task.',
+            onTap: () => _testDynamicIsland(context),
+          ),
+
+          const SizedBox(height: 14),
+
           _SettingsTile(
             icon: Icons.palette_outlined,
             title: 'Basic Theming & Appearances',
@@ -38,7 +164,9 @@ class SettingsScreen extends StatelessWidget {
               );
             },
           ),
+
           const SizedBox(height: 14),
+
           _SettingsTile(
             icon: Icons.tune_rounded,
             title: 'Advanced Theming & Appearances',
@@ -167,7 +295,9 @@ class BasicThemingScreen extends StatelessWidget {
                 ),
                 itemBuilder: (context, index) {
                   final family = AppPalette.colorFamilies.keys.elementAt(index);
+
                   final familyColors = AppPalette.colorFamilies[family]!;
+
                   final color = familyColors[600]!;
                   final selected = selectedFamily == family;
 
@@ -281,6 +411,7 @@ class BasicThemingScreen extends StatelessWidget {
                 runSpacing: 10,
                 children: AppPalette.shadeLabels.keys.map((shade) {
                   final selected = selectedShade == shade;
+
                   final color =
                       AppPalette.colorFamilies[selectedFamily]![shade]!;
 

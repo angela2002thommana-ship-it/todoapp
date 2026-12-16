@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 
 import '../models/todo.dart';
 import '../repositories/todo_repository.dart';
@@ -31,9 +32,9 @@ class TodoProvider extends ChangeNotifier {
     required this._reconnectBaseDelay,
     required this._retryBaseDelay,
   }) {
+    _initializeDynamicIslandBridge();
     unawaited(loadTodos());
   }
-
   TodoProvider.forTesting({
     required this.userId,
     List<Todo> initialTodos = const [],
@@ -43,6 +44,7 @@ class TodoProvider extends ChangeNotifier {
     this._retryBaseDelay = Duration.zero,
   }) : _isLoading = false {
     _todos.addAll(initialTodos.map(_copyTodo));
+    _updateTimerTicker();
   }
 
   final String userId;
@@ -51,6 +53,10 @@ class TodoProvider extends ChangeNotifier {
   final Duration _reconnectBaseDelay;
   final Duration _retryBaseDelay;
 
+  static const MethodChannel _dynamicIslandChannel = MethodChannel(
+    'com.example.todoapp/dynamic_island',
+  );
+
   final List<Todo> _todos = [];
 
   final Map<String, PendingSyncOperation> _pendingOperations = {};
@@ -58,6 +64,7 @@ class TodoProvider extends ChangeNotifier {
 
   StreamSubscription<List<Todo>>? _todosSubscription;
   Timer? _reconnectTimer;
+  Timer? _timerTicker;
 
   bool _isLoading = true;
   bool _disposed = false;
@@ -70,6 +77,9 @@ class TodoProvider extends ChangeNotifier {
   Object? _lastSyncError;
 
   Future<void> _saveQueue = Future<void>.value();
+
+  Todo? _lastTimerTodo;
+  Map<String, String>? _pendingIslandAction;
 
   static const int _maxRetries = 3;
   static const int _maxReconnectDelayMultiplier = 32;
@@ -185,6 +195,93 @@ class TodoProvider extends ChangeNotifier {
     return null;
   }
 
+  void _initializeDynamicIslandBridge() {
+    _dynamicIslandChannel.setMethodCallHandler(_handleDynamicIslandMethodCall);
+
+    unawaited(_consumePendingIslandAction());
+  }
+
+  Future<dynamic> _handleDynamicIslandMethodCall(MethodCall call) async {
+    if (call.method != 'onIslandAction') return null;
+
+    final args = call.arguments;
+
+    if (args is! Map) return null;
+
+    final action = args['action']?.toString();
+    final taskId = args['taskId']?.toString() ?? '';
+
+    if (action == null || action.isEmpty) return null;
+
+    await _executeIslandAction({'action': action, 'taskId': taskId});
+
+    return null;
+  }
+
+  Future<void> _consumePendingIslandAction() async {
+    if (_disposed) return;
+
+    try {
+      final result = await _dynamicIslandChannel
+          .invokeMapMethod<dynamic, dynamic>('consumePendingIslandAction');
+
+      if (result == null || _disposed) return;
+
+      final action = result['action']?.toString();
+      final taskId = result['taskId']?.toString() ?? '';
+
+      if (action == null || action.isEmpty) return;
+
+      await _executeIslandAction({'action': action, 'taskId': taskId});
+    } on PlatformException catch (error) {
+      debugPrint('Island action error: ${error.message}');
+    } on MissingPluginException {
+      // Native bridge not available.
+    }
+  }
+
+  Future<void> _executeIslandAction(Map<String, String> data) async {
+    if (_disposed) return;
+
+    final action = data['action'];
+    final taskId = data['taskId'] ?? '';
+
+    final task = taskId.isNotEmpty
+        ? _findTodo(taskId)
+        : runningTodo ?? _lastTimerTodo;
+
+    if (task == null && _isLoading) {
+      _pendingIslandAction = data;
+      return;
+    }
+
+    if (task == null) return;
+
+    switch (action) {
+      case 'pause':
+        pauseTimer(task);
+        break;
+      case 'resume':
+        resumeTimer(task);
+        break;
+      case 'reset':
+        resetTimer(task);
+        break;
+      case 'complete':
+        completeTodo(task);
+        break;
+    }
+  }
+
+  Future<void> _processPendingIslandAction() async {
+    final action = _pendingIslandAction;
+
+    if (action == null || _disposed) return;
+
+    _pendingIslandAction = null;
+    await _executeIslandAction(action);
+  }
+
   bool _replaceTodo(Todo updatedTodo) {
     final index = _todos.indexWhere((todo) => todo.id == updatedTodo.id);
 
@@ -193,6 +290,103 @@ class TodoProvider extends ChangeNotifier {
     _todos[index] = updatedTodo;
     return true;
   }
+
+  // ------------------------------------------------------------
+  // DYNAMIC ISLAND TIMER SYNCHRONIZATION
+  // ------------------------------------------------------------
+
+  void _updateTimerTicker() {
+    if (_disposed) return;
+
+    if (runningTodo != null) {
+      _timerTicker ??= Timer.periodic(const Duration(seconds: 1), (_) {
+        if (_disposed) return;
+
+        final task = runningTodo;
+
+        if (task == null) {
+          _stopTimerTicker();
+          unawaited(_syncDynamicIsland());
+          return;
+        }
+
+        _lastTimerTodo = task;
+
+        // Refresh Flutter widgets that display elapsedWorkSeconds.
+        _notify();
+
+        // Send the actual provider timer value to Android.
+        unawaited(_syncDynamicIsland(task: task, isRunning: true));
+      });
+    } else {
+      _stopTimerTicker();
+    }
+  }
+
+  void _stopTimerTicker() {
+    _timerTicker?.cancel();
+    _timerTicker = null;
+  }
+
+  String _formatTimerForIsland(int seconds) {
+    final safeSeconds = seconds < 0 ? 0 : seconds;
+
+    final hours = safeSeconds ~/ 3600;
+    final minutes = (safeSeconds % 3600) ~/ 60;
+    final remainingSeconds = safeSeconds % 60;
+
+    return '${hours.toString().padLeft(2, '0')}:'
+        '${minutes.toString().padLeft(2, '0')}:'
+        '${remainingSeconds.toString().padLeft(2, '0')}';
+  }
+
+  Future<void> _syncDynamicIsland({Todo? task, bool? isRunning}) async {
+    if (_disposed) return;
+
+    final activeTask = task ?? runningTodo ?? _lastTimerTodo;
+    final currentlyRunning = isRunning ?? (runningTodo != null);
+
+    if (activeTask == null) {
+      try {
+        await _dynamicIslandChannel.invokeMethod<void>('updateOverlayState', {
+          'taskId': '',
+          'task': '',
+          'timer': '00:00:00',
+          'isRunning': false,
+        });
+      } on PlatformException catch (error) {
+        debugPrint('Dynamic Island sync failed: ${error.message}');
+      } on MissingPluginException {
+        // Native synchronization is not available on this platform.
+      } catch (error) {
+        debugPrint('Dynamic Island sync error: $error');
+      }
+
+      return;
+    }
+
+    final timerText = _formatTimerForIsland(activeTask.elapsedWorkSeconds);
+
+    try {
+      await _dynamicIslandChannel.invokeMethod<void>('updateOverlayState', {
+        // Essential: Android needs this ID to identify the correct task.
+        'taskId': activeTask.id,
+        'task': activeTask.title,
+        'timer': timerText,
+        'isRunning': currentlyRunning,
+      });
+    } on PlatformException catch (error) {
+      debugPrint('Dynamic Island sync failed: ${error.message}');
+    } on MissingPluginException {
+      // Native synchronization is not available on this platform.
+    } catch (error) {
+      debugPrint('Dynamic Island sync error: $error');
+    }
+  }
+
+  // ------------------------------------------------------------
+  // PENDING OPERATION RESTORATION
+  // ------------------------------------------------------------
 
   Future<void> _restorePendingOperations() async {
     if (_hasRestoredPendingOperations || _disposed) return;
@@ -250,6 +444,10 @@ class TodoProvider extends ChangeNotifier {
       _notify();
     }
   }
+
+  // ------------------------------------------------------------
+  // FIRESTORE CONNECTION
+  // ------------------------------------------------------------
 
   Future<void> loadTodos() async {
     if (_disposed || _repository == null) return;
@@ -328,7 +526,12 @@ class TodoProvider extends ChangeNotifier {
           }
 
           _isLoading = false;
+
+          _updateTimerTicker();
           _notify();
+
+          unawaited(_syncDynamicIsland());
+          unawaited(_processPendingIslandAction());
 
           for (final todo in correctedTasks) {
             _persistTodo(todo);
@@ -438,6 +641,10 @@ class TodoProvider extends ChangeNotifier {
     _reconnectTimer = null;
   }
 
+  // ------------------------------------------------------------
+  // TIMER CALCULATIONS
+  // ------------------------------------------------------------
+
   Todo _pauseTaskTimer(Todo task) {
     final startedAt = task.timerStartedAt;
 
@@ -480,6 +687,10 @@ class TodoProvider extends ChangeNotifier {
 
     return correctedTasks;
   }
+
+  // ------------------------------------------------------------
+  // FIRESTORE SAVE QUEUE AND RETRIES
+  // ------------------------------------------------------------
 
   Future<void> _executeWithRetry(
     TodoRepository repository,
@@ -646,6 +857,10 @@ class TodoProvider extends ChangeNotifier {
     }
   }
 
+  // ------------------------------------------------------------
+  // GENERAL TODO OPERATIONS
+  // ------------------------------------------------------------
+
   void refresh() {
     if (_disposed) return;
 
@@ -680,16 +895,29 @@ class TodoProvider extends ChangeNotifier {
 
     _todos[index] = updatedSnapshot;
 
+    _updateTimerTicker();
     _notify();
+
+    if (updatedSnapshot.isTimerRunning) {
+      _lastTimerTodo = updatedSnapshot;
+      unawaited(_syncDynamicIsland(task: updatedSnapshot, isRunning: true));
+    }
+
     _persistTodo(updatedSnapshot);
   }
+
+  // ------------------------------------------------------------
+  // TIMER CONTROLS
+  // ------------------------------------------------------------
 
   void startTimer(Todo todo) {
     if (_disposed) return;
 
     final task = _findTodo(todo.id);
 
-    if (task == null || task.done || task.timerStartedAt != null) return;
+    if (task == null || task.done || task.timerStartedAt != null) {
+      return;
+    }
 
     for (final other in List<Todo>.from(_todos)) {
       if (other.id != task.id && other.timerStartedAt != null) {
@@ -703,8 +931,13 @@ class TodoProvider extends ChangeNotifier {
     final updatedTask = task.copyWith(timerStartedAt: DateTime.now());
 
     _replaceTodo(updatedTask);
+    _lastTimerTodo = updatedTask;
 
+    _updateTimerTicker();
     _notify();
+
+    unawaited(_syncDynamicIsland(task: updatedTask, isRunning: true));
+
     _persistTodo(updatedTask);
   }
 
@@ -718,8 +951,13 @@ class TodoProvider extends ChangeNotifier {
     final updatedTask = _pauseTaskTimer(task);
 
     _replaceTodo(updatedTask);
+    _lastTimerTodo = updatedTask;
 
+    _updateTimerTicker();
     _notify();
+
+    unawaited(_syncDynamicIsland(task: updatedTask, isRunning: false));
+
     _persistTodo(updatedTask);
   }
 
@@ -737,8 +975,13 @@ class TodoProvider extends ChangeNotifier {
     final updatedTask = task.copyWith(trackedSeconds: 0, timerStartedAt: null);
 
     _replaceTodo(updatedTask);
+    _lastTimerTodo = updatedTask;
 
+    _updateTimerTicker();
     _notify();
+
+    unawaited(_syncDynamicIsland(task: updatedTask, isRunning: false));
+
     _persistTodo(updatedTask);
   }
 
@@ -757,8 +1000,13 @@ class TodoProvider extends ChangeNotifier {
     );
 
     _replaceTodo(updatedTask);
+    _lastTimerTodo = updatedTask;
 
+    _updateTimerTicker();
     _notify();
+
+    unawaited(_syncDynamicIsland(task: updatedTask, isRunning: false));
+
     _persistTodo(updatedTask);
   }
 
@@ -783,10 +1031,19 @@ class TodoProvider extends ChangeNotifier {
     }
 
     _replaceTodo(updatedTask);
+    _lastTimerTodo = updatedTask;
 
+    _updateTimerTicker();
     _notify();
+
+    unawaited(_syncDynamicIsland(task: updatedTask, isRunning: false));
+
     _persistTodo(updatedTask);
   }
+
+  // ------------------------------------------------------------
+  // PIN AND IMPORTANT
+  // ------------------------------------------------------------
 
   void togglePin(Todo todo) {
     if (_disposed) return;
@@ -818,6 +1075,10 @@ class TodoProvider extends ChangeNotifier {
     _persistTodo(updatedTask);
   }
 
+  // ------------------------------------------------------------
+  // DELETE AND RESTORE
+  // ------------------------------------------------------------
+
   int deleteTodo(Todo todo) {
     if (_disposed) return -1;
 
@@ -825,10 +1086,17 @@ class TodoProvider extends ChangeNotifier {
 
     if (index == -1) return -1;
 
-    _todos.removeAt(index);
+    final deletedTodo = _todos.removeAt(index);
 
+    if (_lastTimerTodo?.id == deletedTodo.id) {
+      _lastTimerTodo = null;
+    }
+
+    _updateTimerTicker();
     _notify();
-    _deleteCloudTodo(todo.id);
+
+    unawaited(_syncDynamicIsland());
+    unawaited(_deleteCloudTodo(todo.id));
 
     return index;
   }
@@ -843,9 +1111,16 @@ class TodoProvider extends ChangeNotifier {
 
     _todos.insert(safeIndex, restoredTodo);
 
+    _updateTimerTicker();
     _notify();
+
+    unawaited(_syncDynamicIsland());
     _persistTodo(restoredTodo);
   }
+
+  // ------------------------------------------------------------
+  // FORMATTING
+  // ------------------------------------------------------------
 
   String _formatDuration(int seconds) {
     final hours = seconds ~/ 3600;
@@ -858,12 +1133,17 @@ class TodoProvider extends ChangeNotifier {
     return '${minutes}m';
   }
 
+  // ------------------------------------------------------------
+  // DISPOSE
+  // ------------------------------------------------------------
+
   @override
   void dispose() {
     _disposed = true;
 
     _connectionGeneration++;
 
+    _stopTimerTicker();
     _cancelReconnect();
 
     final subscription = _todosSubscription;

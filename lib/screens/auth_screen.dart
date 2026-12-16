@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 import '../services/auth_service.dart';
 
@@ -49,6 +51,111 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
       colors: [scheme.primary, scheme.secondary, scheme.tertiary],
+    );
+  }
+
+  Future<void> _signInWithGoogle() async {
+    if (_isLoading) return;
+
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      await AuthService.instance.signInWithGoogle();
+    } on GoogleSignInException catch (error) {
+      if (!mounted) return;
+
+      if (error.code == GoogleSignInExceptionCode.canceled) {
+        // The user closed the Google account picker.
+        return;
+      }
+
+      setState(() {
+        _errorMessage = 'Google sign-in failed. Please check your Google configuration and try again.';
+      });
+    } on FirebaseAuthException catch (error) {
+      if (!mounted) return;
+
+      setState(() {
+        _errorMessage = switch (error.code) {
+          'popup-closed-by-user' => 'Google sign-in was cancelled.',
+          'popup-blocked' => 'Your browser blocked the Google sign-in popup.',
+          'account-exists-with-different-credential' => 'An account already exists with this email using another sign-in method.',
+          'network-request-failed' =>
+            'Network error. Check your internet connection.',
+          'unauthorized-domain' =>
+            'This website domain is not authorised for Google sign-in.',
+          'missing-google-id-token' =>
+            'Google authentication did not return a valid token.',
+          _ => error.message ?? 'Google sign-in failed. Please try again.',
+        };
+      });
+    } catch (error) {
+      if (!mounted) return;
+
+      setState(() {
+        _errorMessage = 'Unable to sign in with Google. Please try again.';
+      });
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
+
+  Widget _googleSignInButton() {
+    return SizedBox(
+      width: double.infinity,
+      height: 49,
+      child: OutlinedButton(
+        onPressed: _isLoading ? null : _signInWithGoogle,
+        style: OutlinedButton.styleFrom(
+          foregroundColor: _text,
+          side: BorderSide(color: _orange.withValues(alpha: 0.4)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(15),
+          ),
+          backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 30,
+              height: 30,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: SvgPicture.network(
+                'https://fonts.gstatic.com/s/i/productlogos/googleg/v6/24px.svg',
+                width: 23,
+                height: 23,
+                placeholderBuilder: (context) => const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 1.5),
+                ),
+                errorBuilder: (context, error, stackTrace) {
+                  return const Icon(
+                    Icons.g_mobiledata,
+                    color: Color(0xFF4285F4),
+                    size: 27,
+                  );
+                },
+              ),
+            ),
+            const SizedBox(width: 12),
+            const Text(
+              'Continue with Google',
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -526,6 +633,7 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
                 ),
               ),
               const SizedBox(height: 25),
+
               AnimatedSize(
                 duration: const Duration(milliseconds: 300),
                 curve: Curves.easeInOut,
@@ -538,6 +646,7 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
                         ],
                       ),
               ),
+
               _buildField(
                 controller: _emailController,
                 label: 'Email address',
@@ -545,12 +654,14 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
                 password: false,
               ),
               const SizedBox(height: 17),
+
               _buildField(
                 controller: _passwordController,
                 label: 'Password',
                 icon: Icons.lock_outline_rounded,
                 password: true,
               ),
+
               if (_errorMessage != null) ...[
                 const SizedBox(height: 14),
                 Container(
@@ -584,13 +695,17 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
                   ),
                 ),
               ],
+
               const SizedBox(height: 23),
+
               _gradientButton(
                 text: _isLogin ? 'SIGN IN' : 'CREATE ACCOUNT',
                 onPressed: _isLoading ? null : _submit,
                 loading: _isLoading,
               ),
+
               const SizedBox(height: 14),
+
               Row(
                 children: [
                   Expanded(
@@ -600,7 +715,7 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
                     ),
                   ),
                   Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 12),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
                     child: Text(
                       'OR',
                       style: TextStyle(
@@ -619,7 +734,14 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
                   ),
                 ],
               ),
+
+              const SizedBox(height: 14),
+
+              // Google sign-in button is now in the correct position.
+              _googleSignInButton(),
+
               const SizedBox(height: 9),
+
               TextButton(
                 onPressed: _isLoading ? null : _switchMode,
                 style: TextButton.styleFrom(
@@ -698,6 +820,9 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
                 return CustomPaint(
                   painter: _ParticlePainter(
                     progress: _particleController.value,
+                    primary: Theme.of(context).colorScheme.primary,
+                    secondary: Theme.of(context).colorScheme.secondary,
+                    tertiary: Theme.of(context).colorScheme.tertiary,
                   ),
                 );
               },
@@ -777,8 +902,16 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
 
 class _ParticlePainter extends CustomPainter {
   final double progress;
+  final Color primary;
+  final Color secondary;
+  final Color tertiary;
 
-  _ParticlePainter({required this.progress});
+  _ParticlePainter({
+    required this.progress,
+    required this.primary,
+    required this.secondary,
+    required this.tertiary,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -798,10 +931,16 @@ class _ParticlePainter extends CustomPainter {
           .clamp(0.0, 0.65)
           .toDouble();
 
+      final particleColor = i % 3 == 0
+          ? primary
+          : i % 3 == 1
+          ? secondary
+          : tertiary;
+
       final center = Offset(x, y);
 
       final glowPaint = Paint()
-        ..color = Color.fromRGBO(230, 161, 90, opacity * 0.25)
+        ..color = particleColor.withValues(alpha: opacity * 0.25)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8);
 
       canvas.drawCircle(center, radius * 2, glowPaint);
@@ -809,14 +948,16 @@ class _ParticlePainter extends CustomPainter {
       final particlePaint = Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.1
-        ..color = i.isEven
-            ? Color.fromRGBO(201, 104, 40, opacity)
-            : Color.fromRGBO(230, 161, 90, opacity);
+        ..color = particleColor.withValues(alpha: opacity);
 
       canvas.drawCircle(center, radius, particlePaint);
 
       final highlightPaint = Paint()
-        ..color = Color.fromRGBO(255, 230, 200, opacity * 0.8)
+        ..color = Color.lerp(
+          tertiary,
+          Colors.white,
+          0.45,
+        )!.withValues(alpha: opacity * 0.8)
         ..style = PaintingStyle.fill;
 
       canvas.drawCircle(
@@ -829,6 +970,9 @@ class _ParticlePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _ParticlePainter oldDelegate) {
-    return oldDelegate.progress != progress;
+    return oldDelegate.progress != progress ||
+        oldDelegate.primary != primary ||
+        oldDelegate.secondary != secondary ||
+        oldDelegate.tertiary != tertiary;
   }
 }

@@ -9,6 +9,7 @@ import 'hover_lift.dart';
 
 class TaskCard extends StatelessWidget {
   final Todo todo;
+  final bool isUpcoming;
   final Color color;
   final VoidCallback onToggle;
   final VoidCallback onEdit;
@@ -20,6 +21,7 @@ class TaskCard extends StatelessWidget {
   const TaskCard({
     super.key,
     required this.todo,
+    this.isUpcoming = false,
     required this.color,
     required this.onToggle,
     required this.onEdit,
@@ -28,6 +30,8 @@ class TaskCard extends StatelessWidget {
     required this.onTogglePin,
     required this.onToggleImportant,
   });
+
+  static const double _timerSectionHeight = 91;
 
   LinearGradient _accentGradient(Color primary) {
     return LinearGradient(
@@ -49,11 +53,13 @@ class TaskCard extends StatelessWidget {
     final onSurface = scheme.onSurface;
     final muted = scheme.onSurfaceVariant;
     final cardSurface = scheme.surface;
+
     final elevatedSurface = Color.lerp(
       cardSurface,
       primary,
       isDark ? 0.10 : 0.045,
     )!;
+
     final accentGradient = _accentGradient(primary);
     final isDone = todo.done;
 
@@ -83,196 +89,250 @@ class TaskCard extends StatelessWidget {
             ],
           );
 
-    return HoverLift(
-      lift: 6,
-      scale: 1.012,
-      glowBlur: 18,
-      glowSpread: 0.4,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 400),
-        curve: Curves.easeInOutCubic,
-        width: double.infinity,
-        decoration: BoxDecoration(
-          gradient: borderGradient,
-          borderRadius: BorderRadius.circular(19),
-          boxShadow: [
-            BoxShadow(
-              color: color.withValues(alpha: isDone ? 0.045 : 0.11),
-              blurRadius: 18,
-              spreadRadius: 0.4,
-              offset: const Offset(0, 6),
-            ),
-            BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.055),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        padding: const EdgeInsets.all(1.1),
-        child: Material(
-          color: cardSurface,
-          borderRadius: BorderRadius.circular(18),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onDetails,
-            splashColor: primary.withValues(alpha: 0.07),
-            highlightColor: primary.withValues(alpha: 0.035),
-            child: Container(
-              width: double.infinity,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: isDone
-                      ? [
-                          Color.lerp(
-                            cardSurface,
-                            onSurface,
-                            isDark ? 0.055 : 0.025,
-                          )!,
-                          cardSurface,
-                          Color.lerp(
-                            cardSurface,
-                            Colors.black,
-                            isDark ? 0.035 : 0.0,
-                          )!,
-                        ]
-                      : [
-                          elevatedSurface,
-                          cardSurface,
-                          Color.lerp(
-                            cardSurface,
-                            primary,
-                            isDark ? 0.035 : 0.018,
-                          )!,
-                        ],
-                ),
+    return _UpcomingTaskShimmer(
+      enabled: isUpcoming,
+      child: HoverLift(
+        lift: 6,
+        scale: 1.012,
+        glowBlur: 18,
+        glowSpread: 0.4,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 400),
+          curve: Curves.easeInOutCubic,
+          width: double.infinity,
+          decoration: BoxDecoration(
+            gradient: borderGradient,
+            borderRadius: BorderRadius.circular(19),
+            boxShadow: [
+              BoxShadow(
+                color: color.withValues(alpha: isDone ? 0.045 : 0.11),
+                blurRadius: 18,
+                spreadRadius: 0.4,
+                offset: const Offset(0, 6),
               ),
-              child: Stack(
-                children: [
-                  Positioned(
-                    top: -45,
-                    right: -35,
-                    child: Container(
-                      width: 125,
-                      height: 125,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: primary.withValues(
-                          alpha: isDark ? 0.055 : 0.035,
+              BoxShadow(
+                color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.055),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          padding: const EdgeInsets.all(1.1),
+          child: Material(
+            color: cardSurface,
+            borderRadius: BorderRadius.circular(18),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onDetails,
+              splashColor: primary.withValues(alpha: 0.07),
+              highlightColor: primary.withValues(alpha: 0.035),
+              child: Container(
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: isDone
+                        ? [
+                            Color.lerp(
+                              cardSurface,
+                              onSurface,
+                              isDark ? 0.055 : 0.025,
+                            )!,
+                            cardSurface,
+                            Color.lerp(
+                              cardSurface,
+                              Colors.black,
+                              isDark ? 0.035 : 0.0,
+                            )!,
+                          ]
+                        : [
+                            elevatedSurface,
+                            cardSurface,
+                            Color.lerp(
+                              cardSurface,
+                              primary,
+                              isDark ? 0.035 : 0.018,
+                            )!,
+                          ],
+                  ),
+                ),
+                child: Stack(
+                  children: [
+                    Positioned(
+                      top: -45,
+                      right: -35,
+                      child: Container(
+                        width: 125,
+                        height: 125,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: primary.withValues(
+                            alpha: isDark ? 0.055 : 0.035,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  Positioned(
-                    top: -20,
-                    right: 35,
-                    child: Container(
-                      width: 65,
-                      height: 65,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: primary.withValues(alpha: 0.025),
+                    Positioned(
+                      top: -20,
+                      right: 35,
+                      child: Container(
+                        width: 65,
+                        height: 65,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: primary.withValues(alpha: 0.025),
+                        ),
                       ),
                     ),
-                  ),
-                  Positioned(
-                    left: 0,
-                    top: 0,
-                    bottom: 0,
-                    child: Container(
-                      width: 3,
-                      decoration: BoxDecoration(gradient: accentGradient),
+                    Positioned(
+                      left: 0,
+                      top: 0,
+                      bottom: 0,
+                      child: Container(
+                        width: 3,
+                        decoration: BoxDecoration(gradient: accentGradient),
+                      ),
                     ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(11, 10, 10, 11),
-                    child: LayoutBuilder(
-                      builder: (context, constraints) {
-                        final compact = constraints.maxWidth < 260;
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(11, 10, 10, 11),
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final compact = constraints.maxWidth < 260;
 
-                        return SingleChildScrollView(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              _topRow(context),
-                              const SizedBox(height: 8),
-                              AnimatedDefaultTextStyle(
-                                duration: const Duration(milliseconds: 350),
-                                curve: Curves.easeInOut,
-                                style: TextStyle(
-                                  color: isDone ? muted : onSurface,
-                                  fontSize: compact ? 12 : 14,
-                                  height: 1.3,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 0.15,
-                                  decoration: isDone
-                                      ? TextDecoration.lineThrough
-                                      : TextDecoration.none,
-                                  decorationColor: primary,
-                                  decorationThickness: 1.5,
-                                ),
-                                child: Text(
-                                  todo.title,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              if (todo.description.isNotEmpty) ...[
-                                const SizedBox(height: 5),
-                                Text(
-                                  todo.description,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
+                          return SingleChildScrollView(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                _topRow(context),
+
+                                const SizedBox(height: 8),
+
+                                AnimatedDefaultTextStyle(
+                                  duration: const Duration(milliseconds: 350),
+                                  curve: Curves.easeInOut,
                                   style: TextStyle(
-                                    fontSize: compact ? 9 : 10,
-                                    height: 1.45,
-                                    color: muted.withValues(alpha: 0.9),
-                                    fontWeight: FontWeight.w400,
+                                    color: isDone ? muted : onSurface,
+                                    fontSize: compact ? 12 : 14,
+                                    height: 1.3,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 0.15,
+                                    decoration: isDone
+                                        ? TextDecoration.lineThrough
+                                        : TextDecoration.none,
+                                    decorationColor: primary,
+                                    decorationThickness: 1.5,
+                                  ),
+                                  child: Text(
+                                    todo.title,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
                                   ),
                                 ),
-                              ],
-                              const SizedBox(height: 11),
-                              Wrap(
-                                spacing: 6,
-                                runSpacing: 6,
-                                children: [
-                                  _priorityTag(context),
-                                  _categoryTag(context),
+
+                                if (todo.description.isNotEmpty) ...[
+                                  const SizedBox(height: 5),
+                                  Text(
+                                    todo.description,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: compact ? 9 : 10,
+                                      height: 1.45,
+                                      color: muted.withValues(alpha: 0.9),
+                                      fontWeight: FontWeight.w400,
+                                    ),
+                                  ),
                                 ],
-                              ),
-                              const SizedBox(height: 11),
-                              Container(
-                                height: 1,
-                                decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    colors: [
-                                      primary.withValues(alpha: 0.25),
-                                      primary.withValues(alpha: 0.04),
-                                      Colors.transparent,
-                                    ],
+
+                                const SizedBox(height: 11),
+
+                                Wrap(
+                                  spacing: 6,
+                                  runSpacing: 6,
+                                  children: [
+                                    _priorityTag(context),
+                                    _categoryTag(context),
+                                  ],
+                                ),
+
+                                const SizedBox(height: 11),
+
+                                Container(
+                                  height: 1,
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      colors: [
+                                        primary.withValues(alpha: 0.25),
+                                        primary.withValues(alpha: 0.04),
+                                        Colors.transparent,
+                                      ],
+                                    ),
                                   ),
                                 ),
-                              ),
-                              const SizedBox(height: 9),
-                              _dateRow(context),
-                              if (!todo.done) ...[
+
+                                const SizedBox(height: 9),
+
+                                _dateRow(context),
+
+                                // Fixed-height section for every task.
+                                // Pending tasks show timer controls.
+                                // Completed tasks show completion status.
                                 const SizedBox(height: 10),
-                                _timerControls(context),
+
+                                SizedBox(
+                                  height: _timerSectionHeight,
+                                  width: double.infinity,
+                                  child: todo.done
+                                      ? _completedTimerPlaceholder(context)
+                                      : _timerControls(context),
+                                ),
                               ],
-                            ],
-                          ),
-                        );
-                      },
+                            ),
+                          );
+                        },
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _completedTimerPlaceholder(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final primary = scheme.primary;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+      decoration: BoxDecoration(
+        color: Color.lerp(scheme.surface, primary, 0.055),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: scheme.outlineVariant, width: 0.8),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.check_circle_rounded, size: 16, color: primary),
+          const SizedBox(width: 7),
+          Expanded(
+            child: Text(
+              'TASK COMPLETED',
+              style: TextStyle(
+                fontSize: 9,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.8,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          Icon(Icons.verified_rounded, size: 17, color: primary),
+        ],
       ),
     );
   }
@@ -802,5 +862,118 @@ class TaskCard extends StatelessWidget {
         ),
       ],
     );
+  }
+}
+
+class _UpcomingTaskShimmer extends StatefulWidget {
+  final bool enabled;
+  final Widget child;
+
+  const _UpcomingTaskShimmer({required this.enabled, required this.child});
+
+  @override
+  State<_UpcomingTaskShimmer> createState() => _UpcomingTaskShimmerState();
+}
+
+class _UpcomingTaskShimmerState extends State<_UpcomingTaskShimmer>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2400),
+    );
+
+    if (widget.enabled) {
+      _controller.repeat();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _UpcomingTaskShimmer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    if (widget.enabled && !oldWidget.enabled) {
+      _controller.repeat();
+    } else if (!widget.enabled && oldWidget.enabled) {
+      _controller.stop();
+      _controller.value = 0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      clipBehavior: Clip.hardEdge,
+      children: [
+        widget.child,
+        if (widget.enabled)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(18),
+                child: AnimatedBuilder(
+                  animation: _controller,
+                  builder: (context, child) {
+                    return CustomPaint(
+                      painter: _UpcomingShimmerPainter(
+                        progress: _controller.value,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _UpcomingShimmerPainter extends CustomPainter {
+  final double progress;
+  final Color color;
+
+  const _UpcomingShimmerPainter({required this.progress, required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+
+    final bandWidth = size.width * 0.65;
+    final start = -bandWidth + (size.width + bandWidth) * progress;
+    final rect = Rect.fromLTWH(start, 0, bandWidth, size.height);
+
+    final paint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.centerLeft,
+        end: Alignment.centerRight,
+        colors: [
+          Colors.transparent,
+          color.withValues(alpha: 0.025),
+          Colors.white.withValues(alpha: 0.105),
+          color.withValues(alpha: 0.025),
+          Colors.transparent,
+        ],
+        stops: const [0, 0.34, 0.5, 0.66, 1],
+      ).createShader(rect);
+
+    canvas.drawRect(Offset.zero & size, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _UpcomingShimmerPainter oldDelegate) {
+    return oldDelegate.progress != progress || oldDelegate.color != color;
   }
 }

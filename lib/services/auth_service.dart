@@ -1,4 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 class AuthService {
   AuthService._();
@@ -6,6 +8,12 @@ class AuthService {
   static final AuthService instance = AuthService._();
 
   final FirebaseAuth _auth = FirebaseAuth.instance;
+
+  static Future<void>? _googleInitialization;
+
+  Future<void> _initializeGoogleSignIn() {
+    return _googleInitialization ??= GoogleSignIn.instance.initialize();
+  }
 
   Future<String?> get idToken async {
     return await _auth.currentUser?.getIdToken();
@@ -49,8 +57,40 @@ class AuthService {
     );
   }
 
+  Future<UserCredential> signInWithGoogle() async {
+    if (kIsWeb) {
+      final provider = GoogleAuthProvider();
+      provider.addScope('email');
+
+      return _auth.signInWithPopup(provider);
+    }
+
+    await _initializeGoogleSignIn();
+
+    final googleUser = await GoogleSignIn.instance.authenticate();
+
+    final googleAuthentication = googleUser.authentication;
+    final idToken = googleAuthentication.idToken;
+
+    if (idToken == null || idToken.isEmpty) {
+      throw FirebaseAuthException(
+        code: 'missing-google-id-token',
+        message: 'Google did not return an authentication token.',
+      );
+    }
+
+    final credential = GoogleAuthProvider.credential(idToken: idToken);
+
+    return _auth.signInWithCredential(credential);
+  }
+
   Future<void> signOut() async {
     await _auth.signOut();
+
+    if (!kIsWeb) {
+      await _initializeGoogleSignIn();
+      await GoogleSignIn.instance.signOut();
+    }
   }
 
   Future<void> refreshUser() async {

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../theme/app_theme_controller.dart';
 
@@ -6,6 +7,7 @@ class AdvancedThemingScreen extends StatelessWidget {
   const AdvancedThemingScreen({super.key});
 
   static const Map<String, String> componentNames = {
+    'appBar': 'App Bar',
     'background': 'App Background',
     'card': 'Task Cards',
     'text': 'Text',
@@ -239,7 +241,21 @@ class AdvancedThemingScreen extends StatelessWidget {
             ),
             value: controller.dynamicIslandEnabled,
             activeTrackColor: scheme.primary,
-            onChanged: controller.setDynamicIslandEnabled,
+            onChanged: (value) async {
+              await controller.setDynamicIslandEnabled(value);
+
+              if (!value) {
+                try {
+                  const channel = MethodChannel(
+                    'com.example.todoapp/dynamic_island',
+                  );
+
+                  await channel.invokeMethod('hideOverlay');
+                } catch (e) {
+                  debugPrint('Dynamic Island hide error: $e');
+                }
+              }
+            },
           ),
           if (controller.dynamicIslandEnabled) ...[
             const Divider(height: 24),

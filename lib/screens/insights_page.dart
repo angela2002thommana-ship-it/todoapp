@@ -693,62 +693,7 @@ class InsightsPage extends StatelessWidget {
       title: 'Overall Progress',
       icon: Icons.speed_rounded,
       child: Expanded(
-        child: Center(
-          child: SizedBox(
-            width: 180,
-            height: 145,
-            child: CustomPaint(
-              painter: _SpeedometerPainter(
-                progress: percentage,
-                trackColor: scheme.surfaceContainerHighest,
-                primaryColor: scheme.primary,
-                secondaryColor: scheme.secondary,
-                tertiaryColor: scheme.tertiary,
-                tickColor: scheme.onSurfaceVariant,
-              ),
-              child: Center(
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 38),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      ShaderMask(
-                        blendMode: BlendMode.srcIn,
-                        shaderCallback: (bounds) {
-                          return LinearGradient(
-                            colors: [
-                              scheme.primary,
-                              scheme.secondary,
-                              scheme.tertiary,
-                            ],
-                          ).createShader(bounds);
-                        },
-                        child: Text(
-                          '${(percentage * 100).round()}%',
-                          style: TextStyle(
-                            color: scheme.onSurface,
-                            fontSize: 27,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'COMPLETED',
-                        style: TextStyle(
-                          color: scheme.onSurfaceVariant,
-                          fontSize: 9,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 1,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
+        child: _AnimatedSpeedometer(progress: percentage, scheme: scheme),
       ),
     );
   }
@@ -1023,9 +968,119 @@ class InsightsPage extends StatelessWidget {
   }
 }
 
+// ============================================================
+// ANIMATED SPEEDOMETER
+// This widget must remain outside InsightsPage.
+// ============================================================
+
+class _AnimatedSpeedometer extends StatefulWidget {
+  final double progress;
+  final ColorScheme scheme;
+
+  const _AnimatedSpeedometer({required this.progress, required this.scheme});
+
+  @override
+  State<_AnimatedSpeedometer> createState() => _AnimatedSpeedometerState();
+}
+
+class _AnimatedSpeedometerState extends State<_AnimatedSpeedometer>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1500),
+    )..forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = widget.scheme;
+
+    return Center(
+      child: SizedBox(
+        width: 180,
+        height: 145,
+        child: AnimatedBuilder(
+          animation: _controller,
+          builder: (context, child) {
+            final animatedProgress =
+                widget.progress *
+                Curves.easeInOutCubic.transform(_controller.value);
+
+            return CustomPaint(
+              painter: _SpeedometerPainter(
+                progress: animatedProgress,
+                trackColor: scheme.surfaceContainerHighest,
+                primaryColor: scheme.primary,
+                secondaryColor: scheme.secondary,
+                tertiaryColor: scheme.tertiary,
+                tickColor: scheme.onSurfaceVariant,
+              ),
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 38),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ShaderMask(
+                        blendMode: BlendMode.srcIn,
+                        shaderCallback: (bounds) {
+                          return LinearGradient(
+                            colors: [
+                              scheme.primary,
+                              scheme.secondary,
+                              scheme.tertiary,
+                            ],
+                          ).createShader(bounds);
+                        },
+                        child: Text(
+                          '${(widget.progress * 100).round()}%',
+                          style: TextStyle(
+                            color: scheme.onSurface,
+                            fontSize: 27,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'COMPLETED',
+                        style: TextStyle(
+                          color: scheme.onSurfaceVariant,
+                          fontSize: 9,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+// ============================================================
+// SPEEDOMETER PAINTER
+// ============================================================
+
 class _SpeedometerPainter extends CustomPainter {
   final double progress;
-
   final Color trackColor;
   final Color primaryColor;
   final Color secondaryColor;
@@ -1157,6 +1212,10 @@ class _SpeedometerPainter extends CustomPainter {
         oldDelegate.tickColor != tickColor;
   }
 }
+
+// ============================================================
+// DAILY NOTIFICATION SETTINGS
+// ============================================================
 
 class DailyNotificationSettingsCard extends StatefulWidget {
   final String summaryBody;

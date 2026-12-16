@@ -21,6 +21,7 @@ import '../widgets/task_form.dart';
 import '../widgets/animated_card.dart';
 import '../widgets/hover_lift.dart';
 import '../services/auth_service.dart';
+import '../theme/app_theme_controller.dart';
 import 'calender_page.dart';
 import 'insights_page.dart';
 import 'api_tasks_screen.dart';
@@ -108,6 +109,7 @@ class _TodoScreenState extends State<TodoScreen> {
 
   Widget _gradientIcon(IconData icon, {double size = 22}) {
     final scheme = Theme.of(context).colorScheme;
+    final iconColor = AppThemeController.instance.componentColor('icon');
 
     return ShaderMask(
       blendMode: BlendMode.srcIn,
@@ -115,7 +117,9 @@ class _TodoScreenState extends State<TodoScreen> {
         return LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [scheme.primary, scheme.secondary, scheme.tertiary],
+          colors: iconColor == null
+              ? [scheme.primary, scheme.secondary, scheme.tertiary]
+              : [iconColor, iconColor, iconColor],
         ).createShader(bounds);
       },
       child: Icon(icon, size: size, color: Colors.white),
@@ -247,6 +251,23 @@ class _TodoScreenState extends State<TodoScreen> {
     });
 
     return list;
+  }
+
+  Todo? get _nearestUpcomingTodo {
+    final upcoming = todos.where((todo) {
+      final dueDate = todo.completionDate;
+      return !todo.done && dueDate != null && daysLeft(dueDate) >= 0;
+    }).toList();
+
+    if (upcoming.isEmpty) return null;
+
+    upcoming.sort((a, b) {
+      final dateComparison = a.completionDate!.compareTo(b.completionDate!);
+      if (dateComparison != 0) return dateComparison;
+      return a.createdAt.compareTo(b.createdAt);
+    });
+
+    return upcoming.first;
   }
 
   int get completed => context.read<TodoProvider>().completed;
@@ -440,13 +461,7 @@ class _TodoScreenState extends State<TodoScreen> {
     return 12;
   }
 
-  int taskColumns(double width) {
-    if (width < 600) return 2;
-    if (width < 900) return 2;
-    if (width < 1200) return 3;
-    if (width < 1400) return 4;
-    return 5;
-  }
+  int taskColumns(double width) => 2;
 
   double taskCardHeight(double width) {
     if (width < 600) return 270;
@@ -455,79 +470,181 @@ class _TodoScreenState extends State<TodoScreen> {
     return 290;
   }
 
+  Color _foregroundFor(Color background) {
+    return background.computeLuminance() > 0.48
+        ? const Color(0xFF17120D)
+        : Colors.white;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final provider = context.watch<TodoProvider>();
-    final width = MediaQuery.of(context).size.width;
-    final columns = taskColumns(width);
-    final gap = contentGap(width);
+    final themeController = AppThemeController.instance;
 
-    if (provider.isLoading) {
-      return Scaffold(
-        backgroundColor: scheme.surface,
-        body: Center(child: CircularProgressIndicator(color: scheme.primary)),
-      );
-    }
-    return Scaffold(
-      backgroundColor: scheme.surface,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          padding: EdgeInsets.all(width < 500 ? 10 : 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _header(width),
-              const SizedBox(height: 12),
-              _welcomeBanner(width),
-              const SizedBox(height: 12),
-              _stats(width),
-              const SizedBox(height: 12),
-              _searchRow(width),
-              const SizedBox(height: 10),
-              _progress(width),
-              const SizedBox(height: 12),
-              _tasks(width, columns, gap),
-              const SizedBox(height: 80),
-            ],
+    return AnimatedBuilder(
+      animation: themeController,
+      builder: (context, _) {
+        final baseTheme = Theme.of(context);
+        final baseScheme = baseTheme.colorScheme;
+
+        final backgroundColor =
+            themeController.componentColor('background') ?? baseScheme.surface;
+        final cardColor =
+            themeController.componentColor('card') ??
+            baseScheme.surfaceContainerHighest;
+        final textColor =
+            themeController.componentColor('text') ?? baseScheme.onSurface;
+        final buttonColor =
+            themeController.componentColor('button') ?? baseScheme.primary;
+        final iconColor =
+            themeController.componentColor('icon') ?? baseScheme.primary;
+        final fabColor =
+            themeController.componentColor('fab') ?? baseScheme.primary;
+        final progressColor =
+            themeController.componentColor('progress') ?? baseScheme.primary;
+
+        final buttonForeground = _foregroundFor(buttonColor);
+        final fabForeground = _foregroundFor(fabColor);
+
+        final customisedScheme = baseScheme.copyWith(
+          surface: backgroundColor,
+          onSurface: textColor,
+          primary: iconColor,
+          secondary: iconColor,
+          tertiary: iconColor,
+          primaryContainer: cardColor,
+          secondaryContainer: cardColor,
+          surfaceContainerHighest: cardColor,
+          onPrimary: _foregroundFor(iconColor),
+          onSecondary: _foregroundFor(iconColor),
+          onPrimaryContainer: _foregroundFor(cardColor),
+          onSecondaryContainer: _foregroundFor(cardColor),
+          onSurfaceVariant: textColor.withValues(alpha: 0.78),
+        );
+
+        final customisedTheme = baseTheme.copyWith(
+          colorScheme: customisedScheme,
+          textTheme: baseTheme.textTheme.apply(
+            bodyColor: textColor,
+            displayColor: textColor,
           ),
-        ),
-      ),
-
-      floatingActionButton: HoverLift(
-        lift: 5,
-        scale: 1.05,
-        glowBlur: 22,
-        glowSpread: 1,
-        child: Container(
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: LinearGradient(
-              colors: [scheme.primary, scheme.secondary, scheme.tertiary],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
+          iconTheme: baseTheme.iconTheme.copyWith(color: iconColor),
+          progressIndicatorTheme: ProgressIndicatorThemeData(
+            color: progressColor,
+            linearTrackColor: cardColor,
+            circularTrackColor: cardColor,
+          ),
+          elevatedButtonTheme: ElevatedButtonThemeData(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: buttonColor,
+              foregroundColor: buttonForeground,
             ),
-            boxShadow: [
-              BoxShadow(
-                color: scheme.primary.withValues(alpha: 0.35),
-                blurRadius: 20,
-                spreadRadius: 1,
-                offset: const Offset(0, 5),
-              ),
-            ],
           ),
-          child: FloatingActionButton(
-            onPressed: () => openTask(),
-            elevation: 0,
-            highlightElevation: 0,
-            backgroundColor: Colors.transparent,
-            foregroundColor: scheme.onPrimary,
-            shape: const CircleBorder(),
-            child: const Icon(Icons.add_rounded, size: 32, weight: 700),
+          filledButtonTheme: FilledButtonThemeData(
+            style: FilledButton.styleFrom(
+              backgroundColor: buttonColor,
+              foregroundColor: buttonForeground,
+            ),
           ),
-        ),
-      ),
+          textButtonTheme: TextButtonThemeData(
+            style: TextButton.styleFrom(foregroundColor: buttonColor),
+          ),
+          outlinedButtonTheme: OutlinedButtonThemeData(
+            style: OutlinedButton.styleFrom(
+              foregroundColor: buttonColor,
+              side: BorderSide(color: buttonColor),
+            ),
+          ),
+        );
+
+        return Theme(
+          data: customisedTheme,
+          child: Builder(
+            builder: (context) {
+              final provider = context.watch<TodoProvider>();
+              final width = MediaQuery.of(context).size.width;
+              final columns = taskColumns(width);
+              final gap = contentGap(width);
+
+              if (provider.isLoading) {
+                return Scaffold(
+                  backgroundColor: backgroundColor,
+                  body: Center(
+                    child: CircularProgressIndicator(color: progressColor),
+                  ),
+                );
+              }
+
+              return Scaffold(
+                backgroundColor: backgroundColor,
+                body: SafeArea(
+                  child: SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    padding: EdgeInsets.all(width < 500 ? 10 : 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _header(width),
+                        const SizedBox(height: 12),
+                        _welcomeBanner(width),
+                        const SizedBox(height: 12),
+                        _stats(width),
+                        const SizedBox(height: 12),
+                        _searchRow(width),
+                        const SizedBox(height: 10),
+                        _progress(width),
+                        const SizedBox(height: 12),
+                        _tasks(width, columns, gap),
+                        const SizedBox(height: 80),
+                      ],
+                    ),
+                  ),
+                ),
+                floatingActionButton: HoverLift(
+                  lift: 5,
+                  scale: 1.05,
+                  glowBlur: 22,
+                  glowSpread: 1,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: LinearGradient(
+                        colors: [
+                          fabColor,
+                          Color.lerp(fabColor, Colors.black, 0.12)!,
+                          fabColor,
+                        ],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: fabColor.withValues(alpha: 0.35),
+                          blurRadius: 20,
+                          spreadRadius: 1,
+                          offset: const Offset(0, 5),
+                        ),
+                      ],
+                    ),
+                    child: FloatingActionButton(
+                      onPressed: () => openTask(),
+                      elevation: 0,
+                      highlightElevation: 0,
+                      backgroundColor: Colors.transparent,
+                      foregroundColor: fabForeground,
+                      shape: const CircleBorder(),
+                      child: const Icon(
+                        Icons.add_rounded,
+                        size: 32,
+                        weight: 700,
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        );
+      },
     );
   }
 
@@ -606,7 +723,9 @@ class _TodoScreenState extends State<TodoScreen> {
     ];
 
     // Select readable text based on the actual banner background.
-    final bannerTextColor = _bestContrastColor(bannerColors);
+    final bannerTextColor =
+        AppThemeController.instance.componentColor('text') ??
+        _bestContrastColor(bannerColors);
 
     // Independently calculate the icon's foreground contrast.
     final iconColors = [scheme.primary, scheme.secondary];
@@ -752,6 +871,8 @@ class _TodoScreenState extends State<TodoScreen> {
   Widget _header(double width) {
     final isMobile = width < 500;
     final scheme = Theme.of(context).colorScheme;
+    final appBarColor =
+        AppThemeController.instance.componentColor('appBar') ?? scheme.surface;
 
     final navigationActions = Row(
       mainAxisAlignment: isMobile
@@ -794,7 +915,7 @@ class _TodoScreenState extends State<TodoScreen> {
         tooltip: 'Account',
         padding: EdgeInsets.zero,
         constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-        color: scheme.surface,
+        color: scheme.surfaceContainerHighest,
         icon: _accountAvatar(),
         onSelected: (value) {
           if (value == 'profile') {
@@ -920,7 +1041,7 @@ class _TodoScreenState extends State<TodoScreen> {
         vertical: isMobile ? 10 : 9,
       ),
       decoration: BoxDecoration(
-        color: scheme.surface,
+        color: appBarColor,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: scheme.primary.withValues(alpha: 0.35),
@@ -1132,7 +1253,7 @@ class _TodoScreenState extends State<TodoScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: scheme.surface,
+        color: scheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(15),
         border: Border.all(
           color: scheme.primary.withValues(alpha: 0.35),
@@ -1197,9 +1318,12 @@ class _TodoScreenState extends State<TodoScreen> {
     final percentage = progress.clamp(0.0, 1.0).toDouble();
     final isMobile = width < 500;
     final scheme = Theme.of(context).colorScheme;
+    final progressColor =
+        AppThemeController.instance.componentColor('progress') ??
+        scheme.primary;
 
     final themeGradient = LinearGradient(
-      colors: [scheme.primary, scheme.secondary, scheme.tertiary],
+      colors: [progressColor, progressColor, progressColor],
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
     );
@@ -1211,7 +1335,7 @@ class _TodoScreenState extends State<TodoScreen> {
         horizontal: isMobile ? 12 : 18,
       ),
       decoration: BoxDecoration(
-        color: scheme.surface,
+        color: scheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: scheme.primary.withValues(alpha: 0.35),
@@ -1255,7 +1379,7 @@ class _TodoScreenState extends State<TodoScreen> {
                   shaderCallback: (bounds) =>
                       themeGradient.createShader(bounds),
                   child: Text(
-                    'DAILY PROGRESS',
+                    'PROGRESS',
                     style: TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.w800,
@@ -1270,22 +1394,6 @@ class _TodoScreenState extends State<TodoScreen> {
                   horizontal: 10,
                   vertical: 5,
                 ),
-                decoration: BoxDecoration(
-                  color: scheme.primaryContainer,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: scheme.primary.withValues(alpha: 0.35),
-                  ),
-                ),
-                child: Text(
-                  'TODAY',
-                  style: TextStyle(
-                    color: scheme.onPrimaryContainer,
-                    fontSize: 9,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 1,
-                  ),
-                ),
               ),
             ],
           ),
@@ -1293,15 +1401,13 @@ class _TodoScreenState extends State<TodoScreen> {
           SizedBox(
             height: isMobile ? 100 : 115,
             width: isMobile ? 200 : 220,
-            child: CustomPaint(
-              painter: _SpeedometerPainter(
-                progress: percentage,
-                primary: scheme.primary,
-                secondary: scheme.secondary,
-                tertiary: scheme.tertiary,
-                trackColor: scheme.surfaceContainerHighest,
-                tickColor: scheme.onSurfaceVariant,
-              ),
+            child: _FluidSpeedometer(
+              progress: percentage,
+              primary: progressColor,
+              secondary: progressColor,
+              tertiary: progressColor,
+              trackColor: scheme.surfaceContainerHighest,
+              tickColor: scheme.onSurfaceVariant,
               child: Center(
                 child: Padding(
                   padding: const EdgeInsets.only(top: 30),
@@ -1327,7 +1433,7 @@ class _TodoScreenState extends State<TodoScreen> {
           Text(
             'TASKS COMPLETED',
             style: TextStyle(
-              color: scheme.primary,
+              color: progressColor,
               fontSize: 10,
               fontWeight: FontWeight.w600,
               letterSpacing: 2,
@@ -1340,7 +1446,7 @@ class _TodoScreenState extends State<TodoScreen> {
               value: percentage,
               minHeight: 5,
               backgroundColor: scheme.surfaceContainerHighest,
-              valueColor: AlwaysStoppedAnimation<Color>(scheme.primary),
+              valueColor: AlwaysStoppedAnimation<Color>(progressColor),
             ),
           ),
         ],
@@ -1350,6 +1456,7 @@ class _TodoScreenState extends State<TodoScreen> {
 
   Widget _tasks(double width, int columns, double gap) {
     final tasks = filtered;
+    final nearestUpcomingTodo = _nearestUpcomingTodo;
     final scheme = Theme.of(context).colorScheme;
 
     if (tasks.isEmpty) {
@@ -1399,6 +1506,8 @@ class _TodoScreenState extends State<TodoScreen> {
 
         return TaskCard(
           todo: todo,
+          isUpcoming:
+              nearestUpcomingTodo != null && todo.id == nearestUpcomingTodo.id,
           color: taskColors[todo.colorIndex.abs() % taskColors.length],
           onToggle: () => toggle(todo),
           onEdit: () => openTask(todo),
@@ -1454,7 +1563,7 @@ class _TodoScreenState extends State<TodoScreen> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    sectionTitle('Filter'),
+                    sectionTitle('Filter', context: sheet),
                     GridView.count(
                       crossAxisCount: columns,
                       crossAxisSpacing: 8,
@@ -1477,7 +1586,7 @@ class _TodoScreenState extends State<TodoScreen> {
                       }).toList(),
                     ),
                     const SizedBox(height: 14),
-                    sectionTitle('Sort'),
+                    sectionTitle('Sort', context: sheet),
                     GridView.count(
                       crossAxisCount: columns,
                       crossAxisSpacing: 8,
@@ -1500,7 +1609,7 @@ class _TodoScreenState extends State<TodoScreen> {
                       }).toList(),
                     ),
                     const SizedBox(height: 14),
-                    sectionTitle('Category'),
+                    sectionTitle('Category', context: sheet),
                     GridView.count(
                       crossAxisCount: columns,
                       crossAxisSpacing: 8,
@@ -1587,9 +1696,16 @@ class _TodoScreenState extends State<TodoScreen> {
   }
 
   void openSettings() {
+    final todoProvider = context.read<TodoProvider>();
+
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => const SettingsScreen()),
+      MaterialPageRoute(
+        builder: (_) => ChangeNotifierProvider.value(
+          value: todoProvider,
+          child: const SettingsScreen(),
+        ),
+      ),
     );
   }
 
@@ -1805,6 +1921,79 @@ class _ConfettiPainter extends CustomPainter {
     }
 
     return false;
+  }
+}
+
+class _FluidSpeedometer extends StatefulWidget {
+  final double progress;
+  final Color primary;
+  final Color secondary;
+  final Color tertiary;
+  final Color trackColor;
+  final Color tickColor;
+  final Widget child;
+
+  const _FluidSpeedometer({
+    required this.progress,
+    required this.primary,
+    required this.secondary,
+    required this.tertiary,
+    required this.trackColor,
+    required this.tickColor,
+    required this.child,
+  });
+
+  @override
+  State<_FluidSpeedometer> createState() => _FluidSpeedometerState();
+}
+
+class _FluidSpeedometerState extends State<_FluidSpeedometer>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+
+    // 1.5 seconds forward + 1.5 seconds reverse = one complete
+    // animation cycle every 3 seconds.
+    // The controller belongs to this widget, so dashboard rebuilds do not
+    // restart the fluid animation.
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1500),
+    )..forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      child: widget.child,
+      builder: (context, child) {
+        final wave = Curves.easeInOutSine.transform(_controller.value);
+        final animatedProgress =
+            (widget.progress.clamp(0.0, 1.0).toDouble() * wave);
+
+        return CustomPaint(
+          painter: _SpeedometerPainter(
+            progress: animatedProgress,
+            primary: widget.primary,
+            secondary: widget.secondary,
+            tertiary: widget.tertiary,
+            trackColor: widget.trackColor,
+            tickColor: widget.tickColor,
+          ),
+          child: child,
+        );
+      },
+    );
   }
 }
 
