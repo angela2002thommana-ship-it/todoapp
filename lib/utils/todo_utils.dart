@@ -122,6 +122,7 @@ String sortName(SortType s) {
     SortType.priority => 'Priority',
     SortType.alphabetical => 'A-Z',
     SortType.newest => 'Newest',
+    SortType.manual => 'Manual',
   };
 }
 

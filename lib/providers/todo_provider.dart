@@ -69,6 +69,7 @@ class TodoProvider extends ChangeNotifier {
   bool _isLoading = true;
   bool _disposed = false;
   bool _hasRestoredPendingOperations = false;
+  bool _hasInitialisedSortOrder = false;
 
   int _pendingWrites = 0;
   int _reconnectAttempts = 0;
@@ -186,6 +187,28 @@ class TodoProvider extends ChangeNotifier {
 
   List<Todo> _snapshot() {
     return _todos.map(_copyTodo).toList();
+  }
+
+  /// Gives legacy tasks a stable, unique manual order.
+  ///
+  /// Older Firestore documents do not have sortOrder, so they deserialize as
+  /// zero. When duplicate positions are found, preserve a predictable
+  /// chronological order and return the migrated tasks for cloud persistence.
+  List<Todo> _normaliseSortOrders(List<Todo> source) {
+    final positions = <int>{};
+    final hasDuplicatePositions = source.any(
+      (todo) => !positions.add(todo.sortOrder),
+    );
+
+    if (!hasDuplicatePositions) return source;
+
+    final chronological = List<Todo>.of(source)
+      ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+
+    return [
+      for (var index = 0; index < chronological.length; index++)
+        chronological[index].copyWith(sortOrder: index),
+    ];
   }
 
   Todo? _findTodo(String id) {
@@ -512,11 +535,25 @@ class TodoProvider extends ChangeNotifier {
             }
           }
 
+          final incomingTasks = cloudTasks.values.toList();
+          final normalisedTasks = _hasInitialisedSortOrder
+              ? incomingTasks
+              : _normaliseSortOrders(incomingTasks);
+          _hasInitialisedSortOrder = true;
+
           _todos
             ..clear()
-            ..addAll(cloudTasks.values);
+            ..addAll(normalisedTasks);
 
           final correctedTasks = _correctLoadedTimers();
+
+          // Persist migrated sortOrder values only on the initial snapshot.
+          for (final todo in normalisedTasks) {
+            final cloudTodo = cloudTasks[todo.id];
+            if (cloudTodo == null || cloudTodo.sortOrder != todo.sortOrder) {
+              _persistTodo(todo);
+            }
+          }
 
           _reconnectAttempts = 0;
           _cancelReconnect();
@@ -876,12 +913,66 @@ class TodoProvider extends ChangeNotifier {
 
     if (_todos.any((item) => item.id == todo.id)) return;
 
-    final newTodo = _copyTodo(todo);
+    final nextOrder = _todos.isEmpty
+        ? 0
+        : _todos.map((item) => item.sortOrder).reduce((a, b) => a > b ? a : b) +
+              1;
+
+    // New tasks are appended to the end of the user's manual sequence.
+    final newTodo = _copyTodo(todo.copyWith(sortOrder: nextOrder));
 
     _todos.add(newTodo);
 
     _notify();
     _persistTodo(newTodo);
+  }
+
+  /// Replaces the manual sequence using task IDs from the visible grid.
+  ///
+  /// Any task omitted by a caller is appended in its existing relative order,
+  /// preventing accidental loss when a list is refreshed during a reorder.
+  void reorderTodos(List<String> orderedIds) {
+    if (_disposed || _todos.length < 2) return;
+
+    final byId = {for (final todo in _todos) todo.id: todo};
+    final reordered = <Todo>[];
+    final includedIds = <String>{};
+
+    for (final id in orderedIds) {
+      final todo = byId[id];
+      if (todo != null && includedIds.add(id)) {
+        reordered.add(todo);
+      }
+    }
+
+    for (final todo in _todos) {
+      if (includedIds.add(todo.id)) {
+        reordered.add(todo);
+      }
+    }
+
+    var changed = false;
+    final updated = <Todo>[];
+
+    for (var index = 0; index < reordered.length; index++) {
+      final todo = reordered[index];
+      final next = todo.copyWith(sortOrder: index);
+      updated.add(next);
+      if (next.sortOrder != todo.sortOrder) changed = true;
+    }
+
+    if (!changed) return;
+
+    _todos
+      ..clear()
+      ..addAll(updated);
+
+    _notify();
+
+    // Each task is queued through the existing offline/retry sync pipeline.
+    for (final todo in updated) {
+      unawaited(_persistTodo(todo));
+    }
   }
 
   void updateTodo(Todo updatedTodo) {
@@ -891,7 +982,10 @@ class TodoProvider extends ChangeNotifier {
 
     if (index == -1) return;
 
-    final updatedSnapshot = _copyTodo(updatedTodo);
+    // Editing task details must not reset its separately managed manual order.
+    final updatedSnapshot = _copyTodo(
+      updatedTodo.copyWith(sortOrder: _todos[index].sortOrder),
+    );
 
     _todos[index] = updatedSnapshot;
 
@@ -1113,9 +1207,13 @@ class TodoProvider extends ChangeNotifier {
 
     _updateTimerTicker();
     _notify();
-
     unawaited(_syncDynamicIsland());
-    _persistTodo(restoredTodo);
+
+    if (_todos.length > 1) {
+      reorderTodos(_todos.map((item) => item.id).toList());
+    } else {
+      _persistTodo(restoredTodo);
+    }
   }
 
   // ------------------------------------------------------------

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:convert';
 import 'dart:typed_data';
+import 'dart:ui' show ImageFilter;
 
 import 'settings_screen.dart';
 import '../ai_assistant/screens/assistant_screen.dart';
@@ -10,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'profile_screen.dart';
 
 import 'package:flutter/material.dart';
+import 'package:animated_reorderable/animated_reorderable.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/todo_provider.dart';
@@ -42,6 +44,7 @@ class _TodoScreenState extends State<TodoScreen> {
   Filter filter = Filter.all;
   SortType sortType = SortType.smart;
   Category? categoryFilter;
+  bool _isReordering = false;
   late final TodoProvider _todoProvider;
   late final VoidCallback _todoListener;
   static const String _photoKey = 'profile_photo_base64';
@@ -205,6 +208,10 @@ class _TodoScreenState extends State<TodoScreen> {
     }).toList();
 
     list.sort((a, b) {
+      if (sortType == SortType.manual) {
+        return a.sortOrder.compareTo(b.sortOrder);
+      }
+
       if (sortType == SortType.smart) {
         if (a.done != b.done) {
           return a.done ? 1 : -1;
@@ -268,6 +275,35 @@ class _TodoScreenState extends State<TodoScreen> {
     });
 
     return upcoming.first;
+  }
+
+  String _sortName(SortType value) {
+    return switch (value) {
+      SortType.smart => 'Smart',
+      SortType.dueDate => 'Due Date',
+      SortType.priority => 'Priority',
+      SortType.alphabetical => 'A–Z',
+      SortType.newest => 'Newest',
+      SortType.manual => 'Manual',
+    };
+  }
+
+  void _toggleReorderMode() {
+    if (_isReordering) {
+      setState(() => _isReordering = false);
+      return;
+    }
+
+    // Reordering must operate on the complete task collection.
+    // Clear active filters/search and switch to the persisted manual order.
+    search.clear();
+    setState(() {
+      _isReordering = true;
+      sortType = SortType.manual;
+      filter = Filter.all;
+      categoryFilter = null;
+      query = '';
+    });
   }
 
   int get completed => context.read<TodoProvider>().completed;
@@ -589,8 +625,10 @@ class _TodoScreenState extends State<TodoScreen> {
                         const SizedBox(height: 12),
                         _stats(width),
                         const SizedBox(height: 12),
-                        _searchRow(width),
-                        const SizedBox(height: 10),
+                        if (!_isReordering) ...[
+                          _searchRow(width),
+                          const SizedBox(height: 10),
+                        ],
                         _progress(width),
                         const SizedBox(height: 12),
                         _tasks(width, columns, gap),
@@ -881,11 +919,18 @@ class _TodoScreenState extends State<TodoScreen> {
       mainAxisSize: isMobile ? MainAxisSize.max : MainAxisSize.min,
       children: [
         _headerAction(
-          Icons.tune_rounded,
-          'Filter',
-          showFilters,
+          _isReordering ? Icons.check_rounded : Icons.swap_vert_rounded,
+          _isReordering ? 'Done' : 'Reorder tasks',
+          _toggleReorderMode,
           showLabel: isMobile,
         ),
+        if (!_isReordering)
+          _headerAction(
+            Icons.tune_rounded,
+            'Filter',
+            showFilters,
+            showLabel: isMobile,
+          ),
         _headerAction(
           Icons.calendar_month_rounded,
           'Calendar',
@@ -1454,10 +1499,74 @@ class _TodoScreenState extends State<TodoScreen> {
     );
   }
 
+  Widget _draggedTaskDecoration(
+    Widget child,
+    int index,
+    Animation<double> animation,
+  ) {
+    final scheme = Theme.of(context).colorScheme;
+
+    final liftAnimation = CurvedAnimation(
+      parent: animation,
+      curve: Curves.easeOutCubic,
+    );
+
+    return AnimatedBuilder(
+      animation: liftAnimation,
+      builder: (context, _) {
+        final value = liftAnimation.value;
+
+        final scale = 1.0 + (0.055 * value);
+        final blur = 12.0 * value;
+
+        return Transform.scale(
+          scale: scale,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: scheme.surface.withValues(
+                    alpha: 0.10 + (0.10 * value),
+                  ),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: scheme.primary.withValues(
+                      alpha: 0.35 + (0.50 * value),
+                    ),
+                    width: 1 + value,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: scheme.primary.withValues(
+                        alpha: 0.18 + (0.30 * value),
+                      ),
+                      blurRadius: 18 + (26 * value),
+                      spreadRadius: 1 + (2 * value),
+                      offset: Offset(0, 7 + (5 * value)),
+                    ),
+                    BoxShadow(
+                      color: scheme.shadow.withValues(alpha: 0.16),
+                      blurRadius: 24,
+                      offset: const Offset(0, 12),
+                    ),
+                  ],
+                ),
+                child: Opacity(opacity: 1 - (0.07 * value), child: child),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Widget _tasks(double width, int columns, double gap) {
     final tasks = filtered;
     final nearestUpcomingTodo = _nearestUpcomingTodo;
     final scheme = Theme.of(context).colorScheme;
+    final provider = context.read<TodoProvider>();
 
     if (tasks.isEmpty) {
       return Container(
@@ -1490,33 +1599,127 @@ class _TodoScreenState extends State<TodoScreen> {
       );
     }
 
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      padding: EdgeInsets.zero,
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: columns,
-        crossAxisSpacing: gap,
-        mainAxisSpacing: gap,
-        mainAxisExtent: taskCardHeight(width),
-      ),
-      itemCount: tasks.length,
-      itemBuilder: (context, index) {
-        final todo = tasks[index];
+    GridView buildTaskGrid() {
+      return GridView.builder(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        padding: EdgeInsets.zero,
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: columns,
+          crossAxisSpacing: gap,
+          mainAxisSpacing: gap,
+          mainAxisExtent: taskCardHeight(width),
+        ),
+        itemCount: tasks.length,
+        itemBuilder: (context, index) {
+          final todo = tasks[index];
 
-        return TaskCard(
-          todo: todo,
-          isUpcoming:
-              nearestUpcomingTodo != null && todo.id == nearestUpcomingTodo.id,
-          color: taskColors[todo.colorIndex.abs() % taskColors.length],
-          onToggle: () => toggle(todo),
-          onEdit: () => openTask(todo),
-          onDelete: () => deleteTodo(todo),
-          onDetails: () => showDetails(todo),
-          onTogglePin: () => togglePin(todo),
-          onToggleImportant: () => toggleImportant(todo),
-        );
-      },
+          return TaskCard(
+            todo: todo,
+            showReorderHandle:
+                _isReordering &&
+                sortType == SortType.manual &&
+                filter == Filter.all &&
+                categoryFilter == null &&
+                query.isEmpty,
+            isUpcoming:
+                nearestUpcomingTodo != null &&
+                todo.id == nearestUpcomingTodo.id,
+            color: taskColors[todo.colorIndex.abs() % taskColors.length],
+            onToggle: () => toggle(todo),
+            onEdit: () => openTask(todo),
+            onDelete: () => deleteTodo(todo),
+            onDetails: () => showDetails(todo),
+            onTogglePin: () => togglePin(todo),
+            onToggleImportant: () => toggleImportant(todo),
+          );
+        },
+      );
+    }
+
+    // Reordering the complete unfiltered collection avoids changing the
+    // relative order of hidden tasks when a filtered subset is dragged.
+    final canReorder =
+        _isReordering &&
+        sortType == SortType.manual &&
+        filter == Filter.all &&
+        categoryFilter == null &&
+        query.isEmpty;
+
+    if (!canReorder) return buildTaskGrid();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          decoration: BoxDecoration(
+            color: scheme.primaryContainer.withValues(alpha: 0.55),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: scheme.primary.withValues(alpha: 0.22)),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                Icons.drag_indicator_rounded,
+                size: 19,
+                color: scheme.primary,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Long-press any task card, lift it and move it into your preferred order.',
+                  style: TextStyle(
+                    color: scheme.onSurface,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              Icon(Icons.swap_vert_rounded, size: 18, color: scheme.primary),
+            ],
+          ),
+        ),
+        AnimatedReorderable.grid(
+          keyGetter: (index) => ValueKey(tasks[index].id),
+          motion: const MotionOptions(
+            duration: Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
+          ),
+          reorder: ReorderOptions(
+            decoration: ItemDecoration(decorator: _draggedTaskDecoration),
+
+            onReorder: (moves) {
+              final previousTasks = List<Todo>.of(provider.todos)
+                ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+              final previousOrder = previousTasks
+                  .map((todo) => todo.id)
+                  .toList();
+              final reorderedTasks = List<Todo>.of(tasks);
+
+              moves.apply(reorderedTasks);
+
+              provider.reorderTodos(
+                reorderedTasks.map((todo) => todo.id).toList(),
+              );
+
+              ScaffoldMessenger.of(context).hideCurrentSnackBar();
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: const Text('Task order updated'),
+                  duration: const Duration(seconds: 5),
+                  action: SnackBarAction(
+                    label: 'UNDO',
+                    onPressed: () => provider.reorderTodos(previousOrder),
+                  ),
+                ),
+              );
+            },
+          ),
+          gridView: buildTaskGrid(),
+        ),
+      ],
     );
   }
 
@@ -1595,7 +1798,7 @@ class _TodoScreenState extends State<TodoScreen> {
                       physics: const NeverScrollableScrollPhysics(),
                       children: SortType.values.map((value) {
                         return optionCard(
-                          sortName(value),
+                          _sortName(value),
                           Icons.sort,
                           sortType == value,
                           () {

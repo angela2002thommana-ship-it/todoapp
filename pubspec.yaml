@@ -46,6 +46,7 @@ dependencies:
   speech_to_text: ^7.5.0
   google_sign_in: ^7.2.0
   flutter_svg: ^2.6.0
+  animated_reorderable: ^2.10.4
 
 
 dev_dependencies:

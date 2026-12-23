@@ -10,6 +10,7 @@ import 'hover_lift.dart';
 class TaskCard extends StatelessWidget {
   final Todo todo;
   final bool isUpcoming;
+  final bool showReorderHandle;
   final Color color;
   final VoidCallback onToggle;
   final VoidCallback onEdit;
@@ -22,6 +23,7 @@ class TaskCard extends StatelessWidget {
     super.key,
     required this.todo,
     this.isUpcoming = false,
+    this.showReorderHandle = false,
     required this.color,
     required this.onToggle,
     required this.onEdit,
@@ -620,6 +622,18 @@ class TaskCard extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(right: 6),
             child: Icon(Icons.push_pin_rounded, size: 15, color: primary),
+          ),
+        if (showReorderHandle)
+          Padding(
+            padding: const EdgeInsets.only(right: 5),
+            child: Tooltip(
+              message: 'Long-press this task card to reorder',
+              child: Icon(
+                Icons.drag_indicator_rounded,
+                size: 22,
+                color: primary.withValues(alpha: 0.9),
+              ),
+            ),
           ),
         SizedBox(
           width: 30,

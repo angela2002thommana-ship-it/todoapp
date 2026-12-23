@@ -17,7 +17,7 @@ enum Filter {
   low,
 }
 
-enum SortType { smart, dueDate, priority, alphabetical, newest }
+enum SortType { smart, dueDate, priority, alphabetical, newest, manual }
 
 class SubTask {
   final String title;
@@ -65,6 +65,11 @@ class Todo {
   final int trackedSeconds;
   final DateTime? timerStartedAt;
 
+  /// User-defined position when SortType.manual is selected.
+  /// Older records that do not contain this field default to 0 and are
+  /// normalised by TodoProvider when the Firestore snapshot is loaded.
+  final int sortOrder;
+
   Todo({
     required this.id,
     required this.title,
@@ -83,6 +88,7 @@ class Todo {
     this.colorIndex = 0,
     this.trackedSeconds = 0,
     this.timerStartedAt,
+    this.sortOrder = 0,
   }) : subtasks = List.unmodifiable(subtasks),
        createdAt = createdAt ?? DateTime.now();
 
@@ -94,13 +100,10 @@ class Todo {
     }
 
     final currentSession = DateTime.now().difference(timerStartedAt!).inSeconds;
-
     return trackedSeconds + (currentSession < 0 ? 0 : currentSession);
   }
 
-  int get actualDurationMinutes {
-    return (elapsedWorkSeconds / 60).round();
-  }
+  int get actualDurationMinutes => (elapsedWorkSeconds / 60).round();
 
   Todo copyWith({
     String? id,
@@ -120,6 +123,7 @@ class Todo {
     int? colorIndex,
     int? trackedSeconds,
     Object? timerStartedAt = _unset,
+    int? sortOrder,
   }) {
     return Todo(
       id: id ?? this.id,
@@ -145,6 +149,7 @@ class Todo {
       timerStartedAt: identical(timerStartedAt, _unset)
           ? this.timerStartedAt
           : timerStartedAt as DateTime?,
+      sortOrder: sortOrder ?? this.sortOrder,
     );
   }
 
@@ -167,6 +172,7 @@ class Todo {
       'colorIndex': colorIndex,
       'trackedSeconds': trackedSeconds,
       'timerStartedAt': timerStartedAt?.toIso8601String(),
+      'sortOrder': sortOrder,
     };
   }
 
@@ -201,14 +207,13 @@ class Todo {
       colorIndex: (json['colorIndex'] as num?)?.toInt() ?? 0,
       trackedSeconds: (json['trackedSeconds'] as num?)?.toInt() ?? 0,
       timerStartedAt: _parseDate(json['timerStartedAt']),
+      sortOrder: (json['sortOrder'] as num?)?.toInt() ?? 0,
     );
   }
 
   static DateTime? _parseDate(dynamic value) {
     if (value == null) return null;
-
     if (value is DateTime) return value;
-
     return DateTime.tryParse(value.toString());
   }
 }
